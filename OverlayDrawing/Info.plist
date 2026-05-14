@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Hide from Dock; app lives in the menu bar only -->
+    <key>LSUIElement</key>
+    <true/>
+
+    <!-- Required for NSScreenSaverWindowLevel — disable App Sandbox -->
+    <key>com.apple.security.app-sandbox</key>
+    <false/>
+
+    <key>CFBundleName</key>
+    <string>OverlayDrawing</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.yourname.OverlayDrawing</string>
+    <key>CFBundleVersion</key>
+    <string>1.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <false/>
+    </dict>
+</dict>
+</plist>
