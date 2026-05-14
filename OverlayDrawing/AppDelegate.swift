@@ -84,6 +84,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "Show Welcome Screen",
                      action: #selector(showWelcome), keyEquivalent: "")
+        menu.addItem(withTitle: "Show Toolbar",
+                     action: #selector(showToolbar), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Overlay Drawing",
                      action: #selector(NSApp.terminate(_:)), keyEquivalent: "q")
@@ -98,6 +100,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         welcomeWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc func showToolbar() {
+        toolbarPanel.showToolbar()
     }
 
     // MARK: - Global Hotkey (⌘⇧D)

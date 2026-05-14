@@ -1,9 +1,12 @@
 import AppKit
 
-/// Floating HUD toolbar — three rows:
-///   Row 1: Draw toggle | Color | Size slider | 💾
+/// Floating HUD toolbar — three rows plus window controls:
+///   Row 1: Draw toggle | Color | Size slider | 💾 | — | ✕
 ///   Row 2: Pen | Line | Rect | Circle | Arrow | Eraser
 ///   Row 3: Auto-fade checkbox | delay stepper + label
+///
+/// Minimize (—) collapses the panel to just its title bar.
+/// Close (✕)   hides the panel entirely; restore via menu bar → Show Toolbar.
 class ToolbarPanel: NSPanel {
 
     weak var canvas: CanvasView?
@@ -16,6 +19,19 @@ class ToolbarPanel: NSPanel {
     private var fadeToggleButton: NSButton!
     private var delayStepper: NSStepper!
     private var delayLabel: NSTextField!
+
+    /// The full content view — hidden when minimized.
+    private var bodyView: NSView!
+
+    /// Tracks whether the panel is in the collapsed (minimized) state.
+    private var isMinimized = false
+
+    /// Full height and collapsed height constants.
+    private let fullHeight: CGFloat   = 118
+    private let titleBarHeight: CGFloat = 22   // approximate HUD title bar
+
+    /// Saved frame origin when minimized, so we can restore exactly.
+    private var savedFullFrame: NSRect = .zero
 
     // MARK: Init
 
@@ -35,6 +51,7 @@ class ToolbarPanel: NSPanel {
         isMovableByWindowBackground = true
         title = "Overlay Drawing"
         hidesOnDeactivate = false
+        delegate = self
 
         buildToolbar()
     }
@@ -43,10 +60,23 @@ class ToolbarPanel: NSPanel {
 
     private func buildToolbar() {
         let container = DragPassthroughView()
+        container.frame = NSRect(x: 0, y: 0, width: 420, height: fullHeight)
 
-        // ── Row 1: Draw toggle | Color | Size | Save ─────────────────────────
+        // ── Window control buttons (top-right of content area) ────────────────
+        // Positioned at the right end of row 1, styled as small symbol buttons.
         let r1: CGFloat = 86
 
+        let minimizeBtn = makeSymbolButton("minus", action: #selector(toggleMinimize),
+                                           tooltip: "Minimize toolbar")
+        minimizeBtn.frame = NSRect(x: 352, y: r1 + 1, width: 24, height: 24)
+        container.addSubview(minimizeBtn)
+
+        let closeBtn = makeSymbolButton("xmark", action: #selector(hideToolbar),
+                                        tooltip: "Hide toolbar (restore from menu)")
+        closeBtn.frame = NSRect(x: 382, y: r1 + 1, width: 24, height: 24)
+        container.addSubview(closeBtn)
+
+        // ── Row 1: Draw toggle | Color | Size | Save ─────────────────────────
         drawToggleButton = makeButton("Draw: OFF", action: #selector(toggleDraw))
         drawToggleButton.frame = NSRect(x: 8, y: r1, width: 90, height: 26)
         container.addSubview(drawToggleButton)
@@ -123,10 +153,16 @@ class ToolbarPanel: NSPanel {
         delayLabel.font = .systemFont(ofSize: 11)
         container.addSubview(delayLabel)
 
+        bodyView = container
         contentView = container
         selectTool(.pen)
         updateFadeControls()
+
+        // Save the initial full frame so showToolbar always has a valid reference
+        savedFullFrame = NSRect(x: 60, y: 80, width: 420, height: fullHeight)
     }
+
+    // MARK: Button factories
 
     private func makeButton(_ title: String, action: Selector) -> NSButton {
         let b = NSButton()
@@ -135,6 +171,88 @@ class ToolbarPanel: NSPanel {
         b.target = self
         b.action = action
         return b
+    }
+
+    /// Small SF Symbol button for window controls.
+    private func makeSymbolButton(_ symbolName: String, action: Selector,
+                                   tooltip: String) -> NSButton {
+        let b = NSButton()
+        b.bezelStyle = .rounded
+        b.isBordered = false
+        b.target = self
+        b.action = action
+        b.toolTip = tooltip
+        if let img = NSImage(systemSymbolName: symbolName,
+                             accessibilityDescription: tooltip) {
+            let cfg = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
+            b.image = img.withSymbolConfiguration(cfg)
+        } else {
+            // Fallback for older macOS
+            b.title = symbolName == "minus" ? "−" : "✕"
+            b.font = .systemFont(ofSize: 11)
+        }
+        b.contentTintColor = NSColor.white.withAlphaComponent(0.7)
+        return b
+    }
+
+    // MARK: Minimize / Close
+
+    /// Collapses the panel to just its title bar, or expands it back.
+    /// Clicking anywhere on the minimized title bar also restores it.
+    @objc func toggleMinimize() {
+        if isMinimized {
+            expand()
+        } else {
+            collapse()
+        }
+    }
+
+    private func collapse() {
+        guard !isMinimized else { return }
+        isMinimized = true
+        savedFullFrame = frame          // remember exact position + full size
+
+        // Shrink to title bar only — NSPanel title bar is ~22pt, content = 0
+        var f = frame
+        f.origin.y = f.maxY - titleBarHeight   // keep top edge fixed
+        f.size.height = titleBarHeight
+
+        bodyView.isHidden = true
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.15
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            self.animator().setFrame(f, display: true)
+        }
+    }
+
+    private func expand() {
+        guard isMinimized else { return }
+        isMinimized = false
+
+        bodyView.isHidden = false
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.15
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            self.animator().setFrame(savedFullFrame, display: true)
+        }
+    }
+
+    /// Hides the panel entirely. Restored via "Show Toolbar" in the menu.
+    @objc func hideToolbar() {
+        orderOut(nil)
+    }
+
+    /// Shows the panel (called from AppDelegate menu action).
+    /// Always restores the full expanded view at the correct size.
+    func showToolbar() {
+        // If currently minimized, restore the saved full frame directly
+        // before showing — avoids the shrunken-frame bug.
+        if isMinimized {
+            isMinimized = false
+            bodyView.isHidden = false
+            setFrame(savedFullFrame, display: false)
+        }
+        orderFrontRegardless()
     }
 
     // MARK: Tool selection
@@ -233,4 +351,24 @@ class ToolbarPanel: NSPanel {
 
 private class DragPassthroughView: NSView {
     override var mouseDownCanMoveWindow: Bool { true }
+}
+
+// MARK: - ToolbarPanel + NSWindowDelegate
+
+extension ToolbarPanel: NSWindowDelegate {
+    /// Keep savedFullFrame in sync whenever the user drags the panel.
+    func windowDidMove(_ notification: Notification) {
+        if !isMinimized {
+            savedFullFrame = frame
+        }
+    }
+
+    /// Clicking the title bar while minimized expands the panel.
+    override func mouseDown(with event: NSEvent) {
+        if isMinimized {
+            expand()
+        } else {
+            super.mouseDown(with: event)
+        }
+    }
 }
