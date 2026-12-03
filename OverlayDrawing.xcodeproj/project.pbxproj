@@ -13,6 +13,7 @@
 		AA0000010000000000000090 /* ToolbarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000004A /* ToolbarPanel.swift */; };
 		AA00000100000000000000A0 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000009B /* main.swift */; };
 		AA00000100000000000000B0 /* WelcomeWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000009C /* WelcomeWindow.swift */; };
+		AA00000100000000000000C0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000009D /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -23,6 +24,7 @@
 		AA000001000000000000005A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA000001000000000000009B /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		AA000001000000000000009C /* WelcomeWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeWindow.swift; sourceTree = "<group>"; };
+		AA000001000000000000009D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA00000100000000000000BA /* OverlayDrawing.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OverlayDrawing.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -54,6 +56,7 @@
 				AA000001000000000000004A /* ToolbarPanel.swift */,
 				AA000001000000000000009B /* main.swift */,
 				AA000001000000000000009C /* WelcomeWindow.swift */,
+				AA000001000000000000009D /* Assets.xcassets */,
 				AA000001000000000000005A /* Info.plist */,
 			);
 			path = OverlayDrawing;
@@ -125,6 +128,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA00000100000000000000C0 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

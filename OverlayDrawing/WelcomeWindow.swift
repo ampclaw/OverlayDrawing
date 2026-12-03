@@ -34,11 +34,18 @@ private class WelcomeView: NSView {
 
     private func buildUI() {
         var y: CGFloat = frame.height
-        // ── App icon / emoji header ──────────────────────────────────────────
-        y -= 60
-        let iconLabel = label("✏️", size: 48, y: y, height: 56, bold: false)
-        iconLabel.alignment = .center
-        addSubview(iconLabel)
+        // ── App icon header ──────────────────────────────────────────────────
+        y -= 64
+        if let appIcon = NSApp.applicationIconImage {
+            let iconView = NSImageView(frame: NSRect(x: (frame.width - 56) / 2, y: y, width: 56, height: 56))
+            iconView.image = appIcon
+            iconView.imageScaling = .scaleProportionallyUpOrDown
+            addSubview(iconView)
+        } else {
+            let iconLabel = label("✏️", size: 48, y: y, height: 56, bold: false)
+            iconLabel.alignment = .center
+            addSubview(iconLabel)
+        }
 
         // ── Title ────────────────────────────────────────────────────────────
         y -= 44

@@ -1,5 +1,7 @@
 # OverlayDrawing — macOS Transparent Drawing Overlay
 
+![OverlayDrawing preview](docs/og-preview.png)
+
 A lightweight, native Swift/AppKit menu-bar utility that lets you draw on top of any macOS app (Safari, Keynote, Xcode, Zoom, Loom) while screen sharing.
 
 ## Highlights
@@ -22,8 +24,10 @@ A lightweight, native Swift/AppKit menu-bar utility that lets you draw on top of
 | `OverlayDrawing/CanvasView.swift` | Stroke capture, Catmull-Rom smoothing, eraser, auto-fade, PNG export |
 | `OverlayDrawing/ToolbarPanel.swift` | Floating HUD — draw toggle, color, size, tools, fade, undo/clear |
 | `OverlayDrawing/WelcomeWindow.swift` | First-launch onboarding window |
+| `OverlayDrawing/Assets.xcassets` | Native macOS `AppIcon` asset catalog |
 | `OverlayDrawing/Info.plist` | `LSUIElement` + sandbox disabled (required for `screenSaverWindow` level) |
-| `docs/index.html` | Static landing page with interactive canvas preview (ready for GitHub Pages) |
+| `docs/index.html` | Static landing page with interactive canvas preview (GitHub Pages) |
+| `docs/og-preview.png` | Social preview / Open Graph banner |
 | `LAUNCH.md` | Step-by-step beta launch & validation checklist |
 
 ## Build & Run from Source
