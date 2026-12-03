@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OverlayDrawing — Draw on top of any Mac app</title>
+  <meta name="description" content="Lightweight native Swift menu-bar screen annotation overlay for macOS. Hold Option to click through, auto-fade strokes like a laser pointer, and export annotated screenshots." />
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #131722;
+      --surface-2: #1a2030;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f5f8;
+      --muted: #9aa4b5;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #172036 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Nav */
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      text-decoration: none;
+    }
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .nav-links a {
+      text-decoration: none;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 44px 0 36px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      margin: 0 auto 16px;
+      max-width: 760px;
+    }
+    .subhead {
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 640px;
+      margin: 0 auto 28px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-secondary:hover { border-color: rgba(255,255,255,0.25); }
+    .micro-note {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Interactive Demo Stage */
+    .stage-wrap {
+      margin: 34px auto 64px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.r { background: #ff5f56; }
+    .dot.y { background: #ffbd2e; }
+    .dot.g { background: #27c93f; }
+
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .tool-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tool-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .stage-body {
+      position: relative;
+      height: 360px;
+      background: #0f141f;
+      user-select: none;
+    }
+    .mock-slide {
+      position: absolute;
+      inset: 0;
+      padding: 28px 32px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 24px;
+      align-items: center;
+      pointer-events: none;
+    }
+    .mock-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: #cbd5e1;
+      text-align: left;
+    }
+    .mock-card .kw { color: #f472b6; }
+    .mock-card .fn { color: #60a5fa; }
+    .mock-card .cm { color: #64748b; }
+    .mock-metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+    .metric {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .metric small { color: var(--muted); display: block; font-size: 12px; }
+    .metric strong { font-size: 20px; }
+
+    #demoCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .canvas-hint {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      background: rgba(11, 13, 18, 0.8);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* Sections */
+    section { padding: 36px 0; }
+    h2 {
+      font-size: 26px;
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .section-sub {
+      color: var(--muted);
+      margin: 0 0 24px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    /* Pricing / Beta Box */
+    .split {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .price-tag {
+      font-size: 28px;
+      font-weight: 800;
+      margin: 8px 0 6px;
+    }
+    .checklist {
+      padding-left: 18px;
+      margin: 14px 0 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .checklist li { margin-bottom: 6px; }
+
+    .beta-callout {
+      margin-top: 16px;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #fde68a;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 48px;
+      margin-top: 32px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 720px) {
+      .mock-slide { grid-template-columns: 1fr; padding: 18px; }
+      .stage-body { height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a class="brand" href="#">✏️ OverlayDrawing</a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#shortcuts">Shortcuts</a>
+        <a href="#download">Download</a>
+        <a href="https://github.com/ampclaw/OverlayDrawing" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="badge">Native Swift &amp; AppKit · macOS 13+ · Zero Electron</div>
+      <h1>Draw on top of any Mac app while screen sharing.</h1>
+      <p class="subhead">
+        A lightweight menu-bar overlay for live demos, Zoom calls, and tutorials.
+        Hold <span class="kbd">⌥ Option</span> to click through, or auto-fade strokes like a laser pointer.
+      </p>
+      <div class="cta-row">
+        <!-- TODO: Replace href with your GitHub Release DMG link -->
+        <a class="btn btn-primary" href="https://github.com/ampclaw/OverlayDrawing/releases" target="_blank" rel="noopener">
+          Download Free Beta (.dmg)
+        </a>
+        <!-- TODO: Replace href with your Gumroad / Lemon Squeezy link -->
+        <a class="btn btn-secondary" href="#download">
+          Reserve Notarized v1.0 ($9)
+        </a>
+      </div>
+      <div class="micro-note">
+        Menu-bar only · No account required · Open source on <a href="https://github.com/ampclaw/OverlayDrawing" target="_blank" rel="noopener">ampclaw/OverlayDrawing</a>
+      </div>
+    </header>
+
+    <!-- Interactive Preview (or swap for your 20s MP4/GIF recording) -->
+    <div class="stage-wrap">
+      <div class="stage-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+          <span>Try drawing right here (interactive preview)</span>
+        </div>
+        <div class="demo-controls">
+          <button class="tool-btn active" data-tool="pen">✏️ Pen</button>
+          <button class="tool-btn" data-tool="arrow">→ Arrow</button>
+          <button class="tool-btn" data-tool="rect">▭ Rect</button>
+          <button class="tool-btn" id="fadeBtn">⏱ Auto-fade: OFF</button>
+          <button class="tool-btn" id="clearBtn">Clear</button>
+        </div>
+      </div>
+      <div class="stage-body">
+        <div class="mock-slide">
+          <div class="mock-card">
+            <div class="cm">// Hold ⌥ Option to scroll &amp; click underneath</div>
+            <div><span class="kw">func</span> <span class="fn">setDrawingMode</span>(_ enabled: Bool) {</div>
+            <div>&nbsp;&nbsp;isDrawingEnabled = enabled</div>
+            <div>&nbsp;&nbsp;ignoresMouseEvents = !enabled</div>
+            <div>}</div>
+          </div>
+          <div class="mock-metrics">
+            <div class="metric">
+              <small>Toggle anywhere</small>
+              <strong>⌘⇧D / Esc</strong>
+            </div>
+            <div class="metric">
+              <small>Screen export</small>
+              <strong>1-click composite PNG</strong>
+            </div>
+          </div>
+        </div>
+        <canvas id="demoCanvas"></canvas>
+        <div class="canvas-hint">Click &amp; drag on the canvas to test</div>
+      </div>
+    </div>
+
+    <section id="features">
+      <h2>Built for presenters, teachers, and builders</h2>
+      <p class="section-sub">Fast, distraction-free annotation that gets out of your way when you need to click.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>⌥ Option Click-Through</h3>
+          <p>Hold <span class="kbd">⌥</span> while drawing is ON to temporarily scroll, click links, or switch slides—release to keep annotating.</p>
+        </div>
+        <div class="card">
+          <h3>Auto-Fade Laser Mode</h3>
+          <p>Enable auto-fade (1–60s) so circles and arrows fade out on their own without needing to hit Clear every slide.</p>
+        </div>
+        <div class="card">
+          <h3>Smooth Pen &amp; Crisp Shapes</h3>
+          <p>Catmull-Rom smoothed freehand pen, straight lines, rectangles, circles, arrows, and a blend-mode eraser.</p>
+        </div>
+        <div class="card">
+          <h3>Follows Your Active Display</h3>
+          <p>Automatically targets whichever monitor or projector your cursor is on when you toggle drawing mode.</p>
+        </div>
+        <div class="card">
+          <h3>Save Annotated PNG</h3>
+          <p>One click hides the floating HUD, captures the window content underneath, and saves a composited PNG to Desktop.</p>
+        </div>
+        <div class="card">
+          <h3>Tiny Native AppKit</h3>
+          <p>Lives quietly in your menu bar with no Dock icon, no telemetry, and ~1,200 lines of readable Swift.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="shortcuts">
+      <h2>Keyboard-first flow</h2>
+      <p class="section-sub">Keep your hands on the keyboard during live demos.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3><span class="kbd">⌘</span> <span class="kbd">⇧</span> <span class="kbd">D</span> &amp; <span class="kbd">Esc</span></h3>
+          <p>Toggle drawing mode on/off from any app, or tap <span class="kbd">Esc</span> to drop straight back to normal clicks.</p>
+        </div>
+        <div class="card">
+          <h3><span class="kbd">1</span> – <span class="kbd">6</span> Tools</h3>
+          <p>Switch instantly between Pen (1), Line (2), Rectangle (3), Circle (4), Arrow (5), and Eraser (6).</p>
+        </div>
+        <div class="card">
+          <h3><span class="kbd">⌘</span> <span class="kbd">Z</span> Undo</h3>
+          <p>Undo mistakes immediately from the keyboard or right from the floating HUD.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <h2>Get OverlayDrawing</h2>
+      <p class="section-sub">Try the free beta today, or back the notarized v1.0 release.</p>
+      <div class="split">
+        <div class="card">
+          <h3>v0.1 Beta (Unsigned)</h3>
+          <div class="price-tag">$0</div>
+          <ul class="checklist">
+            <li>Full feature set (pen, shapes, auto-fade, PNG export)</li>
+            <li>Download `.dmg` from GitHub Releases or build in Xcode</li>
+            <li>Ideal for trying it in your workflow right now</li>
+          </ul>
+          <a class="btn btn-secondary" href="https://github.com/ampclaw/OverlayDrawing/releases" target="_blank" rel="noopener">
+            Download Beta on GitHub
+          </a>
+        </div>
+
+        <div class="card" style="border-color: rgba(59, 130, 246, 0.45);">
+          <h3>Signed &amp; Notarized v1.0</h3>
+          <div class="price-tag">$9 <span style="font-size:14px;font-weight:500;color:var(--muted);">one-time</span></div>
+          <ul class="checklist">
+            <li>Apple-notarized `.dmg` (zero Gatekeeper warnings)</li>
+            <li>Custom app icon + preset color palette + lifetime updates</li>
+            <li>Supports ongoing native macOS development</li>
+          </ul>
+          <!-- TODO: Replace with your Gumroad / Lemon Squeezy URL -->
+          <a class="btn btn-primary" href="https://github.com/ampclaw/OverlayDrawing/issues" target="_blank" rel="noopener">
+            Notify Me / Back v1.0
+          </a>
+        </div>
+      </div>
+
+      <div class="beta-callout">
+        <strong>Unsigned Beta Note:</strong> Because v0.1 is not yet Apple-notarized, macOS may ask you to allow it via
+        <em>System Settings → Privacy &amp; Security → Open Anyway</em> (or you can build directly from source with Xcode).
+        Accessibility permission is only used for the global <span class="kbd">⌘⇧D</span> hotkey.
+      </div>
+    </section>
+
+    <footer>
+      <span>Built by <a href="https://github.com/ampclaw" target="_blank" rel="noopener">@ampclaw</a></span>
+      <span>macOS 13.0+ · Native Swift / AppKit</span>
+    </footer>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('demoCanvas');
+    const ctx = canvas.getContext('2d');
+    const toolBtns = document.querySelectorAll('[data-tool]');
+    const fadeBtn = document.getElementById('fadeBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let tool = 'pen';
+    let autoFade = false;
+    let drawing = false;
+    let start = null;
+    let strokes = [];
+    let current = null;
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    toolBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        toolBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        tool = btn.dataset.tool;
+      });
+    });
+
+    fadeBtn.addEventListener('click', () => {
+      autoFade = !autoFade;
+      fadeBtn.textContent = autoFade ? '⏱ Auto-fade: ON (3s)' : '⏱ Auto-fade: OFF';
+      fadeBtn.classList.toggle('active', autoFade);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      strokes = [];
+      render();
+    });
+
+    function pos(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      drawing = true;
+      start = pos(e);
+      current = { tool, pts: [start], end: start, t: Date.now() };
+      canvas.setPointerCapture(e.pointerId);
+      render();
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!drawing || !current) return;
+      const p = pos(e);
+      if (current.tool === 'pen') current.pts.push(p);
+      current.end = p;
+      render();
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (current) strokes.push(current);
+      current = null;
+      drawing = false;
+      render();
+    });
+
+    function drawArrow(a, b) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const len = 14;
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - len * Math.cos(ang - Math.PI / 6), b.y - len * Math.sin(ang - Math.PI / 6));
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - len * Math.cos(ang + Math.PI / 6), b.y - len * Math.sin(ang + Math.PI / 6));
+      ctx.stroke();
+    }
+
+    function render() {
+      const now = Date.now();
+      if (autoFade) {
+        strokes = strokes.filter(s => now - s.t < 3000);
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const all = current ? [...strokes, current] : strokes;
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      for (const s of all) {
+        if (s.tool === 'pen') {
+          ctx.beginPath();
+          s.pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.stroke();
+        } else if (s.tool === 'arrow') {
+          drawArrow(s.pts[0], s.end);
+        } else if (s.tool === 'rect') {
+          const x = Math.min(s.pts[0].x, s.end.x);
+          const y = Math.min(s.pts[0].y, s.end.y);
+          const w = Math.abs(s.end.x - s.pts[0].x);
+          const h = Math.abs(s.end.y - s.pts[0].y);
+          ctx.strokeRect(x, y, w, h);
+        }
+      }
+    }
+
+    setInterval(() => {
+      if (autoFade && strokes.length) render();
+    }, 120);
+  </script>
+</body>
+</html>

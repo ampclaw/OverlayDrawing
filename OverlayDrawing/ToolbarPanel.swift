@@ -125,13 +125,13 @@ class ToolbarPanel: NSPanel {
             x += btnW + 6
         }
 
-        // ── Row 3: Auto-fade ──────────────────────────────────────────────────
+        // ── Row 3: Auto-fade | Undo | Clear ───────────────────────────────────
         let r3: CGFloat = 10
 
-        fadeToggleButton = NSButton(checkboxWithTitle: "Auto-fade strokes",
+        fadeToggleButton = NSButton(checkboxWithTitle: "Auto-fade",
                                     target: self,
                                     action: #selector(toggleFade))
-        fadeToggleButton.frame = NSRect(x: 8, y: r3 + 2, width: 152, height: 20)
+        fadeToggleButton.frame = NSRect(x: 8, y: r3 + 2, width: 96, height: 20)
         fadeToggleButton.contentTintColor = .white
         fadeToggleButton.state = .off
         container.addSubview(fadeToggleButton)
@@ -144,14 +144,24 @@ class ToolbarPanel: NSPanel {
         delayStepper.valueWraps = false
         delayStepper.target = self
         delayStepper.action = #selector(delayChanged)
-        delayStepper.frame = NSRect(x: 168, y: r3, width: 19, height: 22)
+        delayStepper.frame = NSRect(x: 108, y: r3, width: 19, height: 22)
         container.addSubview(delayStepper)
 
         delayLabel = NSTextField(labelWithString: delayText())
-        delayLabel.frame = NSRect(x: 190, y: r3 + 3, width: 100, height: 16)
+        delayLabel.frame = NSRect(x: 130, y: r3 + 3, width: 88, height: 16)
         delayLabel.textColor = .secondaryLabelColor
         delayLabel.font = .systemFont(ofSize: 11)
         container.addSubview(delayLabel)
+
+        let undoBtn = makeButton("↩ Undo", action: #selector(undoStroke))
+        undoBtn.toolTip = "Undo last stroke (⌘Z)"
+        undoBtn.frame = NSRect(x: 274, y: r3 - 2, width: 66, height: 24)
+        container.addSubview(undoBtn)
+
+        let clearBtn = makeButton("Clear", action: #selector(clearAll))
+        clearBtn.toolTip = "Clear all strokes"
+        clearBtn.frame = NSRect(x: 346, y: r3 - 2, width: 64, height: 24)
+        container.addSubview(clearBtn)
 
         bodyView = container
         contentView = container
@@ -271,7 +281,7 @@ class ToolbarPanel: NSPanel {
         }
     }
 
-    private func selectTool(_ tool: DrawingTool) {
+    func selectTool(_ tool: DrawingTool) {
         canvas?.currentTool = tool
         for (t, btn) in toolButtons {
             let selected = (t == tool)
@@ -344,6 +354,14 @@ class ToolbarPanel: NSPanel {
 
     @objc private func exportDrawing() {
         canvas?.exportToDisk()
+    }
+
+    @objc private func undoStroke() {
+        canvas?.undo()
+    }
+
+    @objc private func clearAll() {
+        canvas?.clearAll()
     }
 }
 

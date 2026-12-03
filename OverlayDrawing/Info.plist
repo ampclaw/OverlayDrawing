@@ -13,7 +13,7 @@
     <key>CFBundleName</key>
     <string>OverlayDrawing</string>
     <key>CFBundleIdentifier</key>
-    <string>com.yourname.OverlayDrawing</string>
+    <string>com.ampclaw.OverlayDrawing</string>
     <key>CFBundleVersion</key>
     <string>1.0</string>
     <key>CFBundleShortVersionString</key>

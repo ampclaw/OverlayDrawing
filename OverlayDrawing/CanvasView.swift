@@ -335,12 +335,12 @@ class CanvasView: NSView {
             guard let self else { return }
 
             // Capture all windows below our overlay using CGWindowListCreateImage.
-            // This works without Screen Recording permission for windows owned by
-            // the current user; it will show a black region for other users' windows
-            // unless Screen Recording is granted.
-            let screenBounds = NSScreen.main?.frame ?? self.bounds
+            // Convert AppKit bottom-left screen frame to Quartz top-left coordinates
+            // so secondary displays capture the right region.
+            let screenBounds = overlayWin?.frame ?? NSScreen.main?.frame ?? self.bounds
+            let primaryHeight = NSScreen.screens.first?.frame.height ?? screenBounds.height
             let cgScreenBounds = CGRect(x: screenBounds.minX,
-                                        y: screenBounds.minY,
+                                        y: primaryHeight - screenBounds.maxY,
                                         width: screenBounds.width,
                                         height: screenBounds.height)
 

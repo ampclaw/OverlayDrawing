@@ -80,8 +80,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                                     keyEquivalent: "")
         menu.addItem(exportItem)
         menu.addItem(.separator())
-
-        menu.addItem(.separator())
         menu.addItem(withTitle: "Show Welcome Screen",
                      action: #selector(showWelcome), keyEquivalent: "")
         menu.addItem(withTitle: "Show Toolbar",
@@ -106,21 +104,63 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         toolbarPanel.showToolbar()
     }
 
-    // MARK: - Global Hotkey (⌘⇧D)
+    // MARK: - Global Hotkeys (⌘⇧D, Esc, 1-6 while drawing)
 
     func setupGlobalHotkey() {
         NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            // keyCode 2 = 'd'
-            guard event.modifierFlags.contains([.command, .shift]),
-                  event.keyCode == 2 else { return }
-            DispatchQueue.main.async { self?.toggleDrawing() }
+            self?.handleKeyEvent(event)
         }
         // Also catch it when the app itself is frontmost
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.modifierFlags.contains([.command, .shift]),
-                  event.keyCode == 2 else { return event }
-            DispatchQueue.main.async { self?.toggleDrawing() }
-            return nil
+            if self?.handleKeyEvent(event) == true {
+                return nil
+            }
+            return event
+        }
+    }
+
+    /// Processes global & local hotkeys. Returns true if the event was handled.
+    @discardableResult
+    private func handleKeyEvent(_ event: NSEvent) -> Bool {
+        let mods = event.modifierFlags.intersection([.command, .shift, .option, .control])
+
+        // ⌘⇧D toggles drawing mode from anywhere (keyCode 2 = 'd')
+        if mods == [.command, .shift], event.keyCode == 2 {
+            DispatchQueue.main.async { self.toggleDrawing() }
+            return true
+        }
+
+        // Remaining shortcuts only apply while drawing mode is active
+        guard overlayWindow.isDrawingEnabled else { return false }
+
+        // Esc exits drawing mode (keyCode 53)
+        if mods.isEmpty, event.keyCode == 53 {
+            DispatchQueue.main.async {
+                if self.overlayWindow.isDrawingEnabled {
+                    self.toggleDrawing()
+                }
+            }
+            return true
+        }
+
+        // 1–6 switch drawing tools when no modifiers are pressed
+        if mods.isEmpty, let tool = Self.toolForCharacter(event.charactersIgnoringModifiers) {
+            DispatchQueue.main.async { self.toolbarPanel.selectTool(tool) }
+            return true
+        }
+
+        return false
+    }
+
+    private static func toolForCharacter(_ ch: String?) -> DrawingTool? {
+        switch ch {
+        case "1": return .pen
+        case "2": return .line
+        case "3": return .rectangle
+        case "4": return .circle
+        case "5": return .arrow
+        case "6": return .eraser
+        default: return nil
         }
     }
 

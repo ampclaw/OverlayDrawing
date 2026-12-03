@@ -21,7 +21,7 @@ class OverlayWindow: NSPanel {
     private var flagsMonitor: Any?
 
     init() {
-        let screen = NSScreen.main?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let screen = Self.screenForCursor()
 
         super.init(
             contentRect: screen,
@@ -40,10 +40,29 @@ class OverlayWindow: NSPanel {
         ignoresMouseEvents = true   // start in pass-through
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
-        let canvas = CanvasView(frame: screen)
+        let canvas = CanvasView(frame: NSRect(origin: .zero, size: screen.size))
         contentView = canvas
 
         setupOptionKeyMonitor()
+    }
+
+    /// Returns the frame of the screen currently containing the mouse cursor,
+    /// falling back to the main screen.
+    private static func screenForCursor() -> NSRect {
+        let mouse = NSEvent.mouseLocation
+        if let active = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) {
+            return active.frame
+        }
+        return NSScreen.main?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+    }
+
+    /// Resizes and repositions the overlay to cover whichever display the cursor is on.
+    func fitToActiveScreen() {
+        let target = Self.screenForCursor()
+        if frame != target {
+            setFrame(target, display: true)
+            contentView?.frame = NSRect(origin: .zero, size: target.size)
+        }
     }
 
     deinit {
@@ -54,6 +73,9 @@ class OverlayWindow: NSPanel {
 
     /// Called by the toolbar / hotkey to turn drawing on or off.
     func setDrawingMode(_ enabled: Bool) {
+        if enabled {
+            fitToActiveScreen()
+        }
         isDrawingEnabled = enabled
         ignoresMouseEvents = !enabled
         onPassThroughChanged?(!enabled)
@@ -83,6 +105,6 @@ class OverlayWindow: NSPanel {
     // MARK: - Layout
 
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
-        return NSScreen.main?.frame ?? frameRect
+        return frameRect
     }
 }
