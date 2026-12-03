@@ -46,14 +46,24 @@ class OverlayWindow: NSPanel {
         setupOptionKeyMonitor()
     }
 
-    /// Returns the frame of the screen currently containing the mouse cursor,
-    /// falling back to the main screen.
+    override var canBecomeKey: Bool { isDrawingEnabled }
+
+    /// Returns the usable screen rect for the display containing the mouse cursor,
+    /// leaving the macOS menu bar uncovered when visible so the user can always
+    /// reach the menu bar icon to toggle off or quit.
     private static func screenForCursor() -> NSRect {
         let mouse = NSEvent.mouseLocation
-        if let active = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) {
-            return active.frame
+        let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) })
+            ?? NSScreen.main
+        guard let screen else {
+            return NSRect(x: 0, y: 0, width: 1440, height: 875)
         }
-        return NSScreen.main?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        var rect = screen.frame
+        let topLimit = screen.visibleFrame.maxY
+        if topLimit < rect.maxY {
+            rect.size.height = max(100, topLimit - rect.minY)
+        }
+        return rect
     }
 
     /// Resizes and repositions the overlay to cover whichever display the cursor is on.
@@ -78,6 +88,9 @@ class OverlayWindow: NSPanel {
         }
         isDrawingEnabled = enabled
         ignoresMouseEvents = !enabled
+        if enabled {
+            makeKeyAndOrderFront(nil)
+        }
         onPassThroughChanged?(!enabled)
     }
 

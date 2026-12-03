@@ -179,6 +179,7 @@ class CanvasView: NSView {
     // MARK: Mouse Events
 
     override func mouseDown(with event: NSEvent) {
+        window?.makeKey()
         let pt = convert(event.locationInWindow, from: nil)
         dragStart = pt
 

@@ -133,6 +133,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Remaining shortcuts only apply while drawing mode is active
         guard overlayWindow.isDrawingEnabled else { return false }
 
+        // ⌘Z undoes the last stroke (keyCode 6 = 'z')
+        if mods == .command, event.keyCode == 6 {
+            DispatchQueue.main.async { self.undoStroke() }
+            return true
+        }
+
+        // ⌘Q quits the app cleanly while drawing (keyCode 12 = 'q')
+        if mods == .command, event.keyCode == 12 {
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+            return true
+        }
+
         // Esc exits drawing mode (keyCode 53)
         if mods.isEmpty, event.keyCode == 53 {
             DispatchQueue.main.async {
