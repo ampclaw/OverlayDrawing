@@ -8,7 +8,7 @@ enum DrawingTool {
     case rectangle
     case circle
     case arrow
-    case eraser
+    case highlighter
 }
 
 // MARK: - Stroke model
@@ -25,15 +25,13 @@ struct Stroke {
     var shape: Shape
     var color: NSColor
     var lineWidth: CGFloat
-    var isEraser: Bool            // pen-eraser only; shapes never erase
+    var isHighlighter: Bool
     var createdAt: Date = Date()  // used for fade-out timer
 }
 
 // MARK: - CanvasView
 
 /// Transparent NSView that records strokes and shapes and redraws them.
-/// Uses an offscreen CGLayer so the eraser blend mode works correctly on a
-/// layer-backed view.
 class CanvasView: NSView {
 
     // MARK: State
@@ -42,9 +40,33 @@ class CanvasView: NSView {
     private var dragStart: CGPoint = .zero   // anchor for shape tools
 
     // Tool settings (mutated by ToolbarPanel)
-    var currentColor: NSColor = .systemRed
-    var lineWidth: CGFloat = 3.0
-    var currentTool: DrawingTool = .pen
+    var currentColor: NSColor = .systemRed {
+        didSet { cursorView?.refresh() }
+    }
+    var lineWidth: CGFloat = 3.0 {
+        didSet { cursorView?.refresh() }
+    }
+    var currentTool: DrawingTool = .pen {
+        didSet { cursorView?.refresh() }
+    }
+
+    /// Cursor overlay owned by the overlay window; kept weak to avoid a cycle.
+    weak var cursorView: DrawingCursorView?
+
+    /// Relevant width/colour for the active tool, shared with cursor feedback.
+    var effectiveBrushWidth: CGFloat {
+        currentTool == .highlighter ? max(lineWidth * 5, 12) : lineWidth
+    }
+
+    var effectiveBrushColor: NSColor {
+        currentTool == .highlighter
+            ? currentColor.withAlphaComponent(0.4)
+            : currentColor
+    }
+
+    // Controller-driven stroke coalescing
+    private var pendingControllerPoint: CGPoint?
+    private var controllerFlushScheduled = false
 
     // Fade-out settings
     var fadeOutEnabled: Bool = false
@@ -55,8 +77,6 @@ class CanvasView: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        // Do NOT set wantsLayer here — we manage drawing entirely in draw(_:)
-        // so the eraser's .clear blend mode works without a backing CALayer.
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -73,23 +93,17 @@ class CanvasView: NSView {
 
         let all = strokes + (currentStroke.map { [$0] } ?? [])
         for stroke in all {
-            if stroke.isEraser {
-                ctx.saveGState()
-                ctx.setBlendMode(.clear)
-                renderStroke(stroke, in: ctx)
-                ctx.restoreGState()
-            } else {
-                ctx.saveGState()
-                ctx.setBlendMode(.normal)
-                renderStroke(stroke, in: ctx)
-                ctx.restoreGState()
-            }
+            ctx.saveGState()
+            ctx.setBlendMode(.normal)
+            renderStroke(stroke, in: ctx)
+            ctx.restoreGState()
         }
     }
 
     private func renderStroke(_ stroke: Stroke, in ctx: CGContext) {
-        ctx.setStrokeColor(stroke.isEraser ? NSColor.black.cgColor : stroke.color.cgColor)
-        ctx.setFillColor(stroke.isEraser ? NSColor.black.cgColor : stroke.color.cgColor)
+        let color = stroke.color.cgColor
+        ctx.setStrokeColor(color)
+        ctx.setFillColor(color)
         ctx.setLineWidth(stroke.lineWidth)
         ctx.setLineCap(.round)
         ctx.setLineJoin(.round)
@@ -178,9 +192,73 @@ class CanvasView: NSView {
 
     // MARK: Mouse Events
 
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        // The toolbar is a separate panel; if it became key, the canvas may be
+        // in a non-key overlay. Drawing is the intended action for a primary
+        // press over the canvas, so do not consume that press as window activation.
+        true
+    }
+
     override func mouseDown(with event: NSEvent) {
-        window?.makeKey()
+        // Drawing is pointer-driven and hotkeys are handled by global/local
+        // monitors, so the canvas does not need to steal key focus here. Not
+        // calling makeKey() also keeps the HUD's tool highlight stable.
         let pt = convert(event.locationInWindow, from: nil)
+        startStroke(at: pt)
+        cursorView?.beginDrawing(at: pt)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let pt = convert(event.locationInWindow, from: nil)
+        extendStroke(to: pt)
+        cursorView?.updateDrawingPoint(pt)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        commitStroke()
+        cursorView?.endDrawing()
+    }
+
+    // MARK: Controller stroke API
+
+    /// Starts a stroke on behalf of the hold-to-draw controller.
+    func beginControllerStroke(at pt: CGPoint) {
+        pendingControllerPoint = nil
+        controllerFlushScheduled = false
+        startStroke(at: pt)
+    }
+
+    /// Queues a controller point and coalesces updates to at most one per run loop.
+    func extendControllerStroke(to pt: CGPoint) {
+        pendingControllerPoint = pt
+        guard !controllerFlushScheduled else { return }
+        controllerFlushScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            self?.flushPendingControllerPoint()
+        }
+    }
+
+    /// Applies the final pending point, then commits the stroke.
+    func finishControllerStroke() {
+        flushPendingControllerPoint()
+        commitStroke()
+    }
+
+    /// Discards a controller stroke that never activated.
+    func cancelControllerStroke() {
+        pendingControllerPoint = nil
+        controllerFlushScheduled = false
+        discardStroke()
+    }
+
+    private func flushPendingControllerPoint() {
+        controllerFlushScheduled = false
+        guard let pt = pendingControllerPoint else { return }
+        pendingControllerPoint = nil
+        extendStroke(to: pt)
+    }
+
+    private func startStroke(at pt: CGPoint) {
         dragStart = pt
 
         switch currentTool {
@@ -188,70 +266,68 @@ class CanvasView: NSView {
             currentStroke = Stroke(shape: .pen([pt]),
                                    color: currentColor,
                                    lineWidth: lineWidth,
-                                   isEraser: false)
-        case .eraser:
+                                   isHighlighter: false)
+        case .highlighter:
             currentStroke = Stroke(shape: .pen([pt]),
-                                   color: .clear,
-                                   lineWidth: lineWidth * 5,
-                                   isEraser: true)
+                                   color: effectiveBrushColor,
+                                   lineWidth: effectiveBrushWidth,
+                                   isHighlighter: true)
         case .line:
             currentStroke = Stroke(shape: .line(pt, pt),
                                    color: currentColor,
                                    lineWidth: lineWidth,
-                                   isEraser: false)
+                                   isHighlighter: false)
         case .rectangle:
             currentStroke = Stroke(shape: .rectangle(CGRect(origin: pt, size: .zero)),
                                    color: currentColor,
                                    lineWidth: lineWidth,
-                                   isEraser: false)
+                                   isHighlighter: false)
         case .circle:
             currentStroke = Stroke(shape: .circle(CGRect(origin: pt, size: .zero)),
                                    color: currentColor,
                                    lineWidth: lineWidth,
-                                   isEraser: false)
+                                   isHighlighter: false)
         case .arrow:
             currentStroke = Stroke(shape: .arrow(pt, pt),
                                    color: currentColor,
                                    lineWidth: lineWidth,
-                                   isEraser: false)
+                                   isHighlighter: false)
         }
         needsDisplay = true
     }
 
-    override func mouseDragged(with event: NSEvent) {
-        let pt = convert(event.locationInWindow, from: nil)
-        guard currentStroke != nil else { return }
+    private func extendStroke(to pt: CGPoint) {
+        guard var stroke = currentStroke else { return }
 
-        switch currentTool {
-        case .pen:
-            if case .pen(var pts) = currentStroke!.shape {
-                pts.append(pt)
-                currentStroke!.shape = .pen(pts)
-            }
-        case .eraser:
-            if case .pen(var pts) = currentStroke!.shape {
-                pts.append(pt)
-                currentStroke!.shape = .pen(pts)
-            }
+        switch stroke.shape {
+        case .pen(let points):
+            stroke.shape = .pen(points + [pt])
         case .line:
-            currentStroke!.shape = .line(dragStart, pt)
+            stroke.shape = .line(dragStart, pt)
         case .rectangle:
-            currentStroke!.shape = .rectangle(rectFrom(dragStart, pt))
+            stroke.shape = .rectangle(rectFrom(dragStart, pt))
         case .circle:
-            currentStroke!.shape = .circle(rectFrom(dragStart, pt))
+            stroke.shape = .circle(rectFrom(dragStart, pt))
         case .arrow:
-            currentStroke!.shape = .arrow(dragStart, pt)
+            stroke.shape = .arrow(dragStart, pt)
         }
+
+        currentStroke = stroke
         needsDisplay = true
     }
 
-    override func mouseUp(with event: NSEvent) {
+    private func commitStroke() {
         if let stroke = currentStroke {
             strokes.append(stroke)
             if fadeOutEnabled {
                 scheduleFadeTimer()
             }
         }
+        currentStroke = nil
+        needsDisplay = true
+    }
+
+    private func discardStroke() {
         currentStroke = nil
         needsDisplay = true
     }
@@ -355,7 +431,9 @@ class CanvasView: NSView {
             // Bring windows back
             floatingWins.forEach { $0.orderFrontRegardless() }
 
-            // Render canvas strokes into a bitmap
+            // Render canvas strokes into a bitmap without the cursor overlay.
+            self.cursorView?.isHidden = true
+            defer { self.cursorView?.isHidden = false }
             guard let canvasRep = self.bitmapImageRepForCachingDisplay(in: self.bounds) else { return }
             self.cacheDisplay(in: self.bounds, to: canvasRep)
 

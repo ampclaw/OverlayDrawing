@@ -14,6 +14,8 @@
 		AA00000100000000000000A0 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000009B /* main.swift */; };
 		AA00000100000000000000B0 /* WelcomeWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000009C /* WelcomeWindow.swift */; };
 		AA00000100000000000000C0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000009D /* Assets.xcassets */; };
+		AA00000100000000000000D0 /* DrawingCursorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000000000D1 /* DrawingCursorView.swift */; };
+		AA00000100000000000000E0 /* HoldToDrawController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000000000E1 /* HoldToDrawController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,6 +27,8 @@
 		AA000001000000000000009B /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		AA000001000000000000009C /* WelcomeWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeWindow.swift; sourceTree = "<group>"; };
 		AA000001000000000000009D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AA00000100000000000000D1 /* DrawingCursorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingCursorView.swift; sourceTree = "<group>"; };
+		AA00000100000000000000E1 /* HoldToDrawController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldToDrawController.swift; sourceTree = "<group>"; };
 		AA00000100000000000000BA /* OverlayDrawing.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OverlayDrawing.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -52,6 +56,8 @@
 			children = (
 				AA000001000000000000001A /* AppDelegate.swift */,
 				AA000001000000000000002A /* CanvasView.swift */,
+				AA00000100000000000000D1 /* DrawingCursorView.swift */,
+				AA00000100000000000000E1 /* HoldToDrawController.swift */,
 				AA000001000000000000003A /* OverlayWindow.swift */,
 				AA000001000000000000004A /* ToolbarPanel.swift */,
 				AA000001000000000000009B /* main.swift */,
@@ -141,6 +147,8 @@
 			files = (
 				AA0000010000000000000060 /* AppDelegate.swift in Sources */,
 				AA0000010000000000000070 /* CanvasView.swift in Sources */,
+				AA00000100000000000000D0 /* DrawingCursorView.swift in Sources */,
+				AA00000100000000000000E0 /* HoldToDrawController.swift in Sources */,
 				AA0000010000000000000080 /* OverlayWindow.swift in Sources */,
 				AA0000010000000000000090 /* ToolbarPanel.swift in Sources */,
 				AA00000100000000000000A0 /* main.swift in Sources */,
@@ -159,6 +167,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = VRWAF43366;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OverlayDrawing/Info.plist;
@@ -183,6 +192,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = VRWAF43366;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OverlayDrawing/Info.plist;

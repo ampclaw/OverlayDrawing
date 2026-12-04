@@ -17,13 +17,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let canvas = overlayWindow.contentView as! CanvasView
         toolbarPanel = ToolbarPanel(canvas: canvas, overlay: overlayWindow)
 
-        // Update toolbar label whenever ⌥ pass-through flips
+        // Update toolbar label whenever ⌥/⌃ pass-through flips
         overlayWindow.onPassThroughChanged = { [weak self] isPassThrough in
             DispatchQueue.main.async {
                 self?.toolbarPanel.updatePassThroughState(isPassThrough)
             }
         }
 
+        // Keep the HUD and menu-bar icon in sync no matter which control
+        // changed the drawing mode.
+        overlayWindow.onHoldStatusChanged = { [weak self] status in
+            DispatchQueue.main.async {
+                self?.toolbarPanel.updateHoldStatus(status)
+            }
+        }
+        overlayWindow.onDrawingModeChanged = { [weak self] enabled in
+            DispatchQueue.main.async {
+                self?.statusItem?.button?.title = enabled ? "🖊️" : "✏️"
+            }
+        }
+        toolbarPanel.updateHoldStatus(.off)
         overlayWindow.orderFrontRegardless()
         toolbarPanel.orderFrontRegardless()
 
@@ -82,8 +95,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "Show Welcome Screen",
                      action: #selector(showWelcome), keyEquivalent: "")
+        menu.addItem(withTitle: "Hide Toolbar",
+                     action: #selector(hideToolbar), keyEquivalent: "")
         menu.addItem(withTitle: "Show Toolbar",
                      action: #selector(showToolbar), keyEquivalent: "")
+        menu.addItem(withTitle: "Open Accessibility Settings",
+                     action: #selector(openAccessibilitySettings), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Overlay Drawing",
                      action: #selector(NSApp.terminate(_:)), keyEquivalent: "q")
@@ -100,8 +117,35 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    @objc func hideToolbar() {
+        toolbarPanel.hideToolbar()
+    }
+
     @objc func showToolbar() {
         toolbarPanel.showToolbar()
+    }
+
+    @objc func openAccessibilitySettings() {
+        let candidates = [
+            "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility",
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+        ]
+        for candidate in candidates {
+            guard let url = URL(string: candidate) else { continue }
+            if NSWorkspace.shared.open(url) { return }
+        }
+    }
+
+    // MARK: - App lifecycle
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        // Granting Accessibility while the app is running should recover
+        // hold-to-draw without requiring a relaunch.
+        overlayWindow?.retryHoldActivationIfNeeded()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        overlayWindow?.shutdown()
     }
 
     // MARK: - Global Hotkeys (⌘⇧D, Esc, 1-6 while drawing)
@@ -171,7 +215,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         case "3": return .rectangle
         case "4": return .circle
         case "5": return .arrow
-        case "6": return .eraser
+        case "6": return .highlighter
         default: return nil
         }
     }
@@ -179,10 +223,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Actions
 
     @objc func toggleDrawing() {
-        let willDraw = !overlayWindow.isDrawingEnabled
-        overlayWindow.setDrawingMode(willDraw)
-        toolbarPanel.updateDrawingState(willDraw)
-        statusItem.button?.title = willDraw ? "🖊️" : "✏️"
+        overlayWindow.setDrawingMode(!overlayWindow.isDrawingEnabled)
     }
 
     @objc func undoStroke() {

@@ -1,24 +1,55 @@
 import AppKit
 
+/// What the toolbar should say about Draw ON.
+enum OverlayHoldStatus: Equatable {
+    case off
+    case idle
+    case arming
+    case drawing
+    case directFallback(reason: String)
+    case unavailable(reason: String)
+}
+
 /// A borderless, transparent NSPanel that floats above all other windows.
 ///
-/// Drawing mode:      ignoresMouseEvents = false  → canvas captures all input
-/// Pass-through mode: ignoresMouseEvents = true   → clicks/scrolls reach apps below
+/// Draw ON is click-through. While a session event tap is available, pressing
+/// and holding the primary button for one second starts a stroke through
+/// `HoldToDrawController`; ordinary clicks, drags, and scrolling reach the app
+/// underneath. If the tap cannot be installed, Draw ON falls back to direct
+/// mouse capture so drawing remains available.
 ///
-/// While drawing is ON, holding ⌥ (Option) temporarily suspends the overlay
-/// so the user can scroll, click, or switch apps. Releasing ⌥ resumes drawing.
+/// Holding ⌥ (Option) or ⌃ (Control) temporarily suspends drawing so the user
+/// can click or scroll the app underneath.
 class OverlayWindow: NSPanel {
 
     /// True when the user has explicitly enabled drawing (via toggle).
-    /// Distinct from `ignoresMouseEvents` which can be temporarily overridden
-    /// by the ⌥ pass-through.
     private(set) var isDrawingEnabled = false
+
+    /// True when Draw ON is using direct mouse capture because hold-to-draw
+    /// monitoring is unavailable.
+    private(set) var isDirectFallback = false
+
+    /// Current hold gesture state, mirrored to the toolbar.
+    private(set) var holdStatus: OverlayHoldStatus = .off
 
     /// Called whenever the effective pass-through state changes so the toolbar
     /// can update its cursor / label.
     var onPassThroughChanged: ((_ isPassThrough: Bool) -> Void)?
 
+    /// Called whenever hold-to-draw availability or gesture phase changes.
+    var onHoldStatusChanged: ((_ status: OverlayHoldStatus) -> Void)?
+
+    /// Called whenever Draw ON/OFF changes, regardless of which control did it.
+    var onDrawingModeChanged: ((_ enabled: Bool) -> Void)?
+
+    private(set) var canvasView: CanvasView!
+    private(set) var cursorView: DrawingCursorView!
+    private var holdController: HoldToDrawController!
+
     private var flagsMonitor: Any?
+    private var localFlagsMonitor: Any?
+    private var modifierPollTimer: Timer?
+    private var modifierOverrideActive = false
 
     init() {
         let screen = Self.screenForCursor()
@@ -41,9 +72,22 @@ class OverlayWindow: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
         let canvas = CanvasView(frame: NSRect(origin: .zero, size: screen.size))
-        contentView = canvas
+        let cursor = DrawingCursorView(frame: canvas.bounds)
+        cursor.autoresizingMask = [.width, .height]
+        cursor.canvas = canvas
+        canvas.addSubview(cursor)
+        canvas.cursorView = cursor
 
-        setupOptionKeyMonitor()
+        contentView = canvas
+        canvasView = canvas
+        cursorView = cursor
+
+        holdController = HoldToDrawController(overlay: self,
+                                              canvas: canvas,
+                                              cursorView: cursor)
+        holdController.delegate = self
+
+        setupModifierMonitors()
     }
 
     override var canBecomeKey: Bool { isDrawingEnabled }
@@ -70,54 +114,219 @@ class OverlayWindow: NSPanel {
     func fitToActiveScreen() {
         let target = Self.screenForCursor()
         if frame != target {
+            holdController?.handleDisplayChange()
             setFrame(target, display: true)
             contentView?.frame = NSRect(origin: .zero, size: target.size)
         }
     }
 
     deinit {
-        if let m = flagsMonitor { NSEvent.removeMonitor(m) }
+        removeModifierMonitors()
+        modifierPollTimer?.invalidate()
     }
 
     // MARK: - Drawing mode toggle
 
     /// Called by the toolbar / hotkey to turn drawing on or off.
     func setDrawingMode(_ enabled: Bool) {
+        guard enabled != isDrawingEnabled else { return }
+
         if enabled {
             fitToActiveScreen()
+            isDrawingEnabled = true
+            isDirectFallback = false
+            modifierOverrideActive = false
+            startModifierPolling()
+
+            switch holdController.activate() {
+            case .holdToDraw:
+                isDirectFallback = false
+                ignoresMouseEvents = true
+                publishStatus(.idle)
+            case .directFallback(let reason):
+                enterDirectFallback(reason: reason)
+            }
+
+            orderFrontRegardless()
+            applyModifierStateFromSystem()
+            onDrawingModeChanged?(true)
+        } else {
+            isDrawingEnabled = false
+            holdController.deactivate()
+            finishDirectStrokeIfNeeded()
+            isDirectFallback = false
+            ignoresMouseEvents = true
+            stopModifierPolling()
+            modifierOverrideActive = false
+            onPassThroughChanged?(false)
+            publishStatus(.off)
+            onDrawingModeChanged?(false)
         }
-        isDrawingEnabled = enabled
-        ignoresMouseEvents = !enabled
-        if enabled {
-            makeKeyAndOrderFront(nil)
-        }
-        onPassThroughChanged?(!enabled)
     }
 
-    // MARK: - ⌥ Option key pass-through
+    /// Retries tap installation while Draw ON is active. Called when the app
+    /// becomes active so granting Accessibility works without a restart.
+    func retryHoldActivationIfNeeded() {
+        guard isDrawingEnabled else { return }
+        holdController.retryIfNeeded()
+    }
 
-    private func setupOptionKeyMonitor() {
-        // We need both a global monitor (app not frontmost) and a local one.
-        // `flagsChanged` fires whenever any modifier key is pressed or released.
-        let handler: (NSEvent) -> Void = { [weak self] event in
-            guard let self, self.isDrawingEnabled else { return }
-            let optionHeld = event.modifierFlags.contains(.option)
-            // Temporarily flip ignoresMouseEvents without changing isDrawingEnabled
-            self.ignoresMouseEvents = optionHeld
-            self.onPassThroughChanged?(optionHeld)
+    /// Restores taps, timers, monitors, and the system pointer before quitting.
+    func shutdown() {
+        if isDrawingEnabled {
+            setDrawingMode(false)
+        } else {
+            holdController?.deactivate()
+            cursorView?.endDrawing()
+        }
+        stopModifierPolling()
+        removeModifierMonitors()
+    }
+
+    private func publishStatus(_ status: OverlayHoldStatus) {
+        guard holdStatus != status else { return }
+        holdStatus = status
+        onHoldStatusChanged?(status)
+    }
+
+    private func enterDirectFallback(reason: String) {
+        isDirectFallback = true
+        ignoresMouseEvents = modifierOverrideActive
+        publishStatus(.directFallback(reason: reason))
+    }
+
+    private func finishDirectStrokeIfNeeded() {
+        guard isDirectFallback else { return }
+        canvasView.finishControllerStroke()
+        cursorView.endDrawing()
+    }
+
+    // MARK: - ⌥/⌃ pass-through
+
+    private func setupModifierMonitors() {
+        // Global key monitors require Accessibility; polling below covers the
+        // direct-fallback case where those monitors are unavailable.
+        let handler: (NSEvent) -> Void = { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.pollModifiers()
+            }
         }
 
-        flagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, handler: handler)
-        // Local monitor covers the rare case where our own window is key
-        NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
+        flagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged,
+                                                         handler: handler)
+        localFlagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
             handler(event)
             return event
         }
+    }
+
+    private func removeModifierMonitors() {
+        if let flagsMonitor {
+            NSEvent.removeMonitor(flagsMonitor)
+            self.flagsMonitor = nil
+        }
+        if let localFlagsMonitor {
+            NSEvent.removeMonitor(localFlagsMonitor)
+            self.localFlagsMonitor = nil
+        }
+    }
+
+    private func startModifierPolling() {
+        stopModifierPolling()
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+            self?.pollModifiers()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        modifierPollTimer = timer
+    }
+
+    private func stopModifierPolling() {
+        modifierPollTimer?.invalidate()
+        modifierPollTimer = nil
+    }
+
+    private func applyModifierStateFromSystem() {
+        let held = !NSEvent.modifierFlags
+            .intersection([.option, .control])
+            .isEmpty
+        handleModifierOverride(held: held)
+    }
+
+    private func pollModifiers() {
+        applyModifierStateFromSystem()
+    }
+
+    private func handleModifierOverride(held: Bool) {
+        guard isDrawingEnabled else { return }
+        guard held != modifierOverrideActive else { return }
+        modifierOverrideActive = held
+
+        if isDirectFallback {
+            if held {
+                // A direct stroke cannot continue once the overlay lets events
+                // through, so commit it now.
+                canvasView.finishControllerStroke()
+                cursorView.endDrawing()
+            }
+            ignoresMouseEvents = held
+        } else {
+            holdController.setPassThrough(held)
+            ignoresMouseEvents = true
+        }
+
+        onPassThroughChanged?(held)
     }
 
     // MARK: - Layout
 
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
         return frameRect
+    }
+}
+
+// MARK: - HoldToDrawControllerDelegate
+
+extension OverlayWindow: HoldToDrawControllerDelegate {
+
+    func holdToDrawController(_ controller: HoldToDrawController,
+                              didChange phase: HoldToDrawGesturePhase) {
+        guard isDrawingEnabled, !isDirectFallback else { return }
+
+        switch phase {
+        case .idle:
+            publishStatus(.idle)
+        case .arming:
+            publishStatus(.arming)
+        case .drawing:
+            publishStatus(.drawing)
+        }
+    }
+
+    func holdToDrawController(_ controller: HoldToDrawController,
+                              didRequireFallback reason: String) {
+        guard isDrawingEnabled else { return }
+        enterDirectFallback(reason: reason)
+    }
+
+    func holdToDrawController(_ controller: HoldToDrawController,
+                              didBecomeUnavailable reason: String) {
+        guard isDrawingEnabled else { return }
+
+        // Runtime tap failures must not turn into direct capture: that would
+        // reintroduce the blocked-pointer behavior while secure input or load
+        // is preventing observation. Stay click-through and retry instead.
+        isDirectFallback = false
+        ignoresMouseEvents = true
+        publishStatus(.unavailable(reason: reason))
+    }
+
+    func holdToDrawControllerDidRecover(_ controller: HoldToDrawController) {
+        guard isDrawingEnabled else { return }
+
+        finishDirectStrokeIfNeeded()
+        isDirectFallback = false
+        ignoresMouseEvents = true
+        holdController.setPassThrough(modifierOverrideActive)
+        publishStatus(.idle)
     }
 }

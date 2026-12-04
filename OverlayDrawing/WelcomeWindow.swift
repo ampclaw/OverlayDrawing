@@ -6,7 +6,7 @@ class WelcomeWindow: NSWindow {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 600),
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 680),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -15,7 +15,7 @@ class WelcomeWindow: NSWindow {
         isReleasedWhenClosed = false
         center()
 
-        contentView = WelcomeView(frame: NSRect(x: 0, y: 0, width: 480, height: 600))
+        contentView = WelcomeView(frame: NSRect(x: 0, y: 0, width: 480, height: 680))
     }
 }
 
@@ -73,17 +73,19 @@ private class WelcomeView: NSView {
             ("✏️  Menu Bar Icon",
              "The app lives in your menu bar — no Dock icon. Click ✏️ to open the menu."),
             ("⌘⇧D  Toggle Drawing",
-             "Press ⌘⇧D anywhere to draw, Esc to exit, or hold ⌥ to click through."),
+             "Press ⌘⇧D anywhere to turn drawing on or off. While it is on, clicks, drags, and scrolling pass through to the app underneath until you hold to draw."),
+            ("🖐  Hold to Draw",
+             "Press and hold the mouse button stationary for 1 second to start drawing. Release to finish. Moving beyond a few points before the hold completes leaves it as a normal drag."),
             ("🎨  Toolbar HUD",
-             "Use the floating toolbar to switch colors and adjust stroke size. Drag the toolbar anywhere on screen."),
+             "Use the floating toolbar to switch colors and adjust stroke size. Drag it anywhere; — minimizes it and ✕ quits. Hold ⌥ or ⌃ to restore normal mouse control."),
             ("🖊  Drawing Tools",
-             "Press 1–6 or click: Pen, Line, Rectangle, Circle, Arrow, or Eraser."),
+             "Press 1–6 or click: Pen, Line, Rectangle, Circle, Arrow, or Highlighter. The highlighter draws translucent strokes in the selected color."),
             ("↩  Undo / Clear",
              "⌘Z undoes the last stroke. \"Clear All\" in the menu wipes the canvas."),
             ("💾  Save",
              "Click 💾 in the toolbar or \"Save Drawing to Desktop\" in the menu to export a PNG with the screen content behind your annotations."),
             ("🔒  Accessibility",
-             "Grant Accessibility access in System Settings so the ⌘⇧D hotkey works from other apps."),
+             "Grant Accessibility access in System Settings so ⌘⇧D and hold-to-draw work from other apps. Without it, the app falls back to direct drawing and the HUD shows Draw: ON in orange."),
         ]
 
         for (heading, body) in steps {
