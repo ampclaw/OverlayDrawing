@@ -367,7 +367,7 @@
       <h1>Draw on top of any Mac app while screen sharing.</h1>
       <p class="subhead">
         A lightweight menu-bar overlay for live demos, Zoom calls, and tutorials.
-        Hold <span class="kbd">⌥ Option</span> to click through, or auto-fade strokes like a laser pointer.
+        Normal clicks pass through by default—hold for 1 second to draw, or hold <span class="kbd">⌥</span>/<span class="kbd">⌃</span> to restore your mouse anytime.
       </p>
       <div class="cta-row">
         <!-- TODO: Replace href with your GitHub Release DMG link -->
@@ -433,16 +433,16 @@
       <p class="section-sub">Fast, distraction-free annotation that gets out of your way when you need to click.</p>
       <div class="grid-3">
         <div class="card">
-          <h3>⌥ Option Click-Through</h3>
-          <p>Hold <span class="kbd">⌥</span> while drawing is ON to temporarily scroll, click links, or switch slides—release to keep annotating.</p>
+          <h3>Hold-to-Draw &amp; ⌥/⌃ Pass-Through</h3>
+          <p>Clicks and scrolling pass through by default. Hold stationary for 1s to start a stroke, or hold <span class="kbd">⌥</span> / <span class="kbd">⌃</span> anytime to restore mouse control.</p>
         </div>
         <div class="card">
           <h3>Auto-Fade Laser Mode</h3>
           <p>Enable auto-fade (1–60s) so circles and arrows fade out on their own without needing to hit Clear every slide.</p>
         </div>
         <div class="card">
-          <h3>Smooth Pen &amp; Crisp Shapes</h3>
-          <p>Catmull-Rom smoothed freehand pen, straight lines, rectangles, circles, arrows, and a blend-mode eraser.</p>
+          <h3>Smooth Pen, Shapes &amp; Highlighter</h3>
+          <p>Catmull-Rom smoothed freehand pen, straight lines, rectangles, circles, arrows, and a translucent highlighter.</p>
         </div>
         <div class="card">
           <h3>Follows Your Active Display</h3>
@@ -454,7 +454,7 @@
         </div>
         <div class="card">
           <h3>Tiny Native AppKit</h3>
-          <p>Lives quietly in your menu bar with no Dock icon, no telemetry, and ~1,200 lines of readable Swift.</p>
+          <p>Lives quietly in your menu bar with no Dock icon, no telemetry, and ~2,500 lines of readable Swift.</p>
         </div>
       </div>
     </section>
@@ -469,7 +469,7 @@
         </div>
         <div class="card">
           <h3><span class="kbd">1</span> – <span class="kbd">6</span> Tools</h3>
-          <p>Switch instantly between Pen (1), Line (2), Rectangle (3), Circle (4), Arrow (5), and Eraser (6).</p>
+          <p>Switch instantly between Pen (1), Line (2), Rectangle (3), Circle (4), Arrow (5), and Highlighter (6).</p>
         </div>
         <div class="card">
           <h3><span class="kbd">⌘</span> <span class="kbd">Z</span> Undo</h3>
@@ -486,7 +486,7 @@
           <h3>v0.1 Beta (Unsigned)</h3>
           <div class="price-tag">$0</div>
           <ul class="checklist">
-            <li>Full feature set (pen, shapes, auto-fade, PNG export)</li>
+            <li>Full feature set (hold-to-draw, shapes, highlighter, auto-fade, PNG export)</li>
             <li>Download `.dmg` from GitHub Releases or build in Xcode</li>
             <li>Ideal for trying it in your workflow right now</li>
           </ul>
@@ -500,7 +500,7 @@
           <div class="price-tag">$9 <span style="font-size:14px;font-weight:500;color:var(--muted);">one-time</span></div>
           <ul class="checklist">
             <li>Apple-notarized `.dmg` (zero Gatekeeper warnings)</li>
-            <li>Custom app icon + preset color palette + lifetime updates</li>
+            <li>Preset color palette, in-app updates, and lifetime license</li>
             <li>Supports ongoing native macOS development</li>
           </ul>
           <!-- TODO: Replace with your Gumroad / Lemon Squeezy URL -->
@@ -513,7 +513,7 @@
       <div class="beta-callout">
         <strong>Unsigned Beta Note:</strong> Because v0.1 is not yet Apple-notarized, macOS may ask you to allow it via
         <em>System Settings → Privacy &amp; Security → Open Anyway</em> (or you can build directly from source with Xcode).
-        Accessibility permission is only used for the global <span class="kbd">⌘⇧D</span> hotkey.
+        Accessibility permission is only used for the global <span class="kbd">⌘⇧D</span> hotkey and hold-to-draw (falls back to direct drawing if unavailable).
       </div>
     </section>
 
