@@ -384,14 +384,15 @@
       </div>
     </header>
 
-    <!-- Interactive Preview (or swap for your 20s MP4/GIF recording) -->
+    <!-- Demo Video + Interactive Preview -->
     <div class="stage-wrap">
       <div class="stage-header">
         <div style="display:flex;align-items:center;gap:10px;">
           <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
-          <span>Try drawing right here (interactive preview)</span>
+          <button class="tool-btn active" id="tabVideo">▶ Real App Demo</button>
+          <button class="tool-btn" id="tabCanvas">✏️ Try Interactive Canvas</button>
         </div>
-        <div class="demo-controls">
+        <div class="demo-controls" id="canvasControls" style="display:none;">
           <button class="tool-btn active" data-tool="pen">✏️ Pen</button>
           <button class="tool-btn" data-tool="arrow">→ Arrow</button>
           <button class="tool-btn" data-tool="rect">▭ Rect</button>
@@ -399,7 +400,10 @@
           <button class="tool-btn" id="clearBtn">Clear</button>
         </div>
       </div>
-      <div class="stage-body">
+      <div id="videoStage" style="background:#0b0d12;line-height:0;">
+        <video src="demo.mp4" autoplay loop muted playsinline controls poster="og-preview.png" style="width:100%;height:auto;display:block;max-height:520px;object-fit:contain;margin:0 auto;"></video>
+      </div>
+      <div class="stage-body" id="canvasStage" style="display:none;">
         <div class="mock-slide">
           <div class="mock-card">
             <div class="cm">// Hold ⌥ Option to scroll &amp; click underneath</div>
@@ -522,9 +526,31 @@
   <script>
     const canvas = document.getElementById('demoCanvas');
     const ctx = canvas.getContext('2d');
+    const tabVideo = document.getElementById('tabVideo');
+    const tabCanvas = document.getElementById('tabCanvas');
+    const videoStage = document.getElementById('videoStage');
+    const canvasStage = document.getElementById('canvasStage');
+    const canvasControls = document.getElementById('canvasControls');
     const toolBtns = document.querySelectorAll('[data-tool]');
     const fadeBtn = document.getElementById('fadeBtn');
     const clearBtn = document.getElementById('clearBtn');
+
+    tabVideo.addEventListener('click', () => {
+      tabVideo.classList.add('active');
+      tabCanvas.classList.remove('active');
+      videoStage.style.display = 'block';
+      canvasStage.style.display = 'none';
+      canvasControls.style.display = 'none';
+    });
+
+    tabCanvas.addEventListener('click', () => {
+      tabCanvas.classList.add('active');
+      tabVideo.classList.remove('active');
+      videoStage.style.display = 'none';
+      canvasStage.style.display = 'block';
+      canvasControls.style.display = 'flex';
+      resize();
+    });
 
     let tool = 'pen';
     let autoFade = false;
