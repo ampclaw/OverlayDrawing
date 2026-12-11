@@ -4,6 +4,8 @@
 
 A lightweight, native Swift/AppKit menu-bar utility that lets you draw on top of any macOS app (Safari, Keynote, Xcode, Zoom, Loom) while screen sharing.
 
+[**Download v0.2.0-beta (.dmg)**](https://github.com/ampclaw/OverlayDrawing/releases/download/v0.2.0-beta/OverlayDrawing.dmg) · [Release notes](https://github.com/ampclaw/OverlayDrawing/releases/tag/v0.2.0-beta) · macOS 13+ · Apple silicon
+
 ## Highlights
 
 - **Global toggle (`⌘⇧D`) & `Esc` to exit** — start or stop annotating from any app
