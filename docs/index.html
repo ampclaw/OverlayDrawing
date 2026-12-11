@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OverlayDrawing — Draw on top of any Mac app</title>
-  <meta name="description" content="Lightweight native Swift menu-bar screen annotation overlay for macOS. Hold Option to click through, auto-fade strokes like a laser pointer, and export annotated screenshots." />
+  <meta name="description" content="Lightweight native Swift menu-bar screen annotation overlay for macOS. Hold Option to click through, auto-fade strokes like a laser pointer, export annotated screenshots, and save Markdown knowledge notes with on-device AI." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="OverlayDrawing — Draw on top of any Mac app" />
-  <meta property="og:description" content="Lightweight native Swift menu-bar screen annotation overlay for macOS. Hold Option to click through, auto-fade strokes like a laser pointer, and export annotated screenshots." />
+  <meta property="og:description" content="Lightweight native Swift menu-bar screen annotation overlay for macOS. Hold Option to click through, auto-fade strokes like a laser pointer, export annotated screenshots, and save Markdown knowledge notes with on-device AI." />
   <meta property="og:url" content="https://ampclaw.github.io/OverlayDrawing/" />
   <meta property="og:image" content="https://ampclaw.github.io/OverlayDrawing/og-preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -367,7 +367,7 @@
       <h1>Draw on top of any Mac app while screen sharing.</h1>
       <p class="subhead">
         A lightweight menu-bar overlay for live demos, Zoom calls, and tutorials.
-        Normal clicks pass through by default—hold for 1 second to draw, or hold <span class="kbd">⌥</span>/<span class="kbd">⌃</span> to restore your mouse anytime.
+        Normal clicks pass through by default—hold for 0.5 seconds to draw, or hold <span class="kbd">⌥</span>/<span class="kbd">⌃</span> to restore your mouse anytime.
       </p>
       <div class="cta-row">
         <!-- TODO: Replace href with your GitHub Release DMG link -->
@@ -433,8 +433,8 @@
       <p class="section-sub">Fast, distraction-free annotation that gets out of your way when you need to click.</p>
       <div class="grid-3">
         <div class="card">
-          <h3>Hold-to-Draw &amp; ⌥/⌃ Pass-Through</h3>
-          <p>Clicks and scrolling pass through by default. Hold stationary for 1s to start a stroke, or hold <span class="kbd">⌥</span> / <span class="kbd">⌃</span> anytime to restore mouse control.</p>
+          <h3>Drag-to-Draw &amp; ⌥/⌃ Pass-Through</h3>
+          <p>Press and drag to draw immediately, while quick clicks and scrolling pass through. Hold still for 0.5s to place a dot, or hold <span class="kbd">⌥</span> / <span class="kbd">⌃</span> anytime to restore full mouse control.</p>
         </div>
         <div class="card">
           <h3>Auto-Fade Laser Mode</h3>
@@ -451,6 +451,14 @@
         <div class="card">
           <h3>Save Annotated PNG</h3>
           <p>One click hides the floating HUD, captures the window content underneath, and saves a composited PNG to Desktop.</p>
+        </div>
+        <div class="card">
+          <h3>Markdown Knowledge Notes · ⌘⇧S</h3>
+          <p>Save the annotated screen with exact OCR quotations, key points, terms, annotations, a transcript focused on the annotated window, and a References section for visible book, article, document, URL, or file references. The deterministic note appears immediately; Apple Intelligence adds on-device summaries, questions, and references to the same file in the background. Click <strong>Open</strong> in the HUD status pill — or <strong>Open Last Note</strong> in the menu bar — to open the saved document.</p>
+        </div>
+        <div class="card">
+          <h3>On-Device Transcription · ⌃⌥⌘T</h3>
+          <p>Record the microphone and Mac system audio together while you keep drawing. Speech is recognized on this Mac — never on a server — and saved as a standalone Markdown transcript with timestamped <strong>Microphone</strong> and <strong>System audio</strong> entries. A missing source is marked as not captured, temporary audio is deleted afterward, and recording never touches your canvas, PNG export, or Save Note.</p>
         </div>
         <div class="card">
           <h3>Tiny Native AppKit</h3>
@@ -475,6 +483,10 @@
           <h3><span class="kbd">⌘</span> <span class="kbd">Z</span> Undo</h3>
           <p>Undo mistakes immediately from the keyboard or right from the floating HUD.</p>
         </div>
+        <div class="card">
+          <h3><span class="kbd">⌃</span> <span class="kbd">⌥</span> <span class="kbd">⌘</span> <span class="kbd">T</span> Transcribe</h3>
+          <p>Start or stop an on-device microphone + system-audio recording from any app without leaving drawing mode.</p>
+        </div>
       </div>
     </section>
 
@@ -483,10 +495,10 @@
       <p class="section-sub">Try the free beta today, or back the notarized v1.0 release.</p>
       <div class="split">
         <div class="card">
-          <h3>v0.1 Beta (Unsigned)</h3>
+          <h3>v0.2 Beta (Not Notarized)</h3>
           <div class="price-tag">$0</div>
           <ul class="checklist">
-            <li>Full feature set (hold-to-draw, shapes, highlighter, auto-fade, PNG export)</li>
+            <li>Full feature set (hold-to-draw, shapes, highlighter, auto-fade, PNG export, Markdown knowledge notes, on-device transcription)</li>
             <li>Download `.dmg` from GitHub Releases or build in Xcode</li>
             <li>Ideal for trying it in your workflow right now</li>
           </ul>
@@ -511,7 +523,7 @@
       </div>
 
       <div class="beta-callout">
-        <strong>Unsigned Beta Note:</strong> Because v0.1 is not yet Apple-notarized, macOS may ask you to allow it via
+        <strong>Beta Note:</strong> Because v0.2 is not yet Apple-notarized, macOS may ask you to allow it via
         <em>System Settings → Privacy &amp; Security → Open Anyway</em> (or you can build directly from source with Xcode).
         Accessibility permission is only used for the global <span class="kbd">⌘⇧D</span> hotkey and hold-to-draw (falls back to direct drawing if unavailable).
       </div>

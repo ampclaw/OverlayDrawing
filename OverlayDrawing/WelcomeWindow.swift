@@ -6,7 +6,7 @@ class WelcomeWindow: NSWindow {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 680),
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 860),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -15,7 +15,7 @@ class WelcomeWindow: NSWindow {
         isReleasedWhenClosed = false
         center()
 
-        contentView = WelcomeView(frame: NSRect(x: 0, y: 0, width: 480, height: 680))
+        contentView = WelcomeView(frame: NSRect(x: 0, y: 0, width: 480, height: 860))
     }
 }
 
@@ -73,19 +73,23 @@ private class WelcomeView: NSView {
             ("✏️  Menu Bar Icon",
              "The app lives in your menu bar — no Dock icon. Click ✏️ to open the menu."),
             ("⌘⇧D  Toggle Drawing",
-             "Press ⌘⇧D anywhere to turn drawing on or off. While it is on, clicks, drags, and scrolling pass through to the app underneath until you hold to draw."),
-            ("🖐  Hold to Draw",
-             "Press and hold the mouse button stationary for 1 second to start drawing. Release to finish. Moving beyond a few points before the hold completes leaves it as a normal drag."),
+             "Press ⌘⇧D anywhere to turn drawing on or off. While it is on, quick clicks and scrolling pass through to the app underneath."),
+            ("🖊  Drag to Draw",
+             "Press and drag to draw a stroke right away. To place a dot, hold still for 0.5 seconds and release. Quick clicks still reach the app underneath."),
             ("🎨  Toolbar HUD",
              "Use the floating toolbar to switch colors and adjust stroke size. Drag it anywhere; — minimizes it and ✕ quits. Hold ⌥ or ⌃ to restore normal mouse control."),
             ("🖊  Drawing Tools",
              "Press 1–6 or click: Pen, Line, Rectangle, Circle, Arrow, or Highlighter. The highlighter draws translucent strokes in the selected color."),
             ("↩  Undo / Clear",
              "⌘Z undoes the last stroke. \"Clear All\" in the menu wipes the canvas."),
-            ("💾  Save",
+            ("💾  Save PNG",
              "Click 💾 in the toolbar or \"Save Drawing to Desktop\" in the menu to export a PNG with the screen content behind your annotations."),
+            ("📝  Save Note",
+             "Press ⌘⇧S to save a Markdown knowledge note with the image, exact OCR text, key points, terms, annotations, and a References section for visible book, article, document, URL, or file references. Notes focus on text inside your marks or in the frontmost window; other windows appear under a background transcript heading. The first save asks for a folder and Screen Recording access so the image includes the screen behind your marks; later saves run in the background. The deterministic note and image are written immediately (Saved), then Apple Intelligence adds the summary, terms, questions, and references to the same file in the background. Click Open in the status pill, or use Open Last Note in the menu bar, to open the saved document. No app/display Source block is stored."),
+            ("🎙  Transcribe",
+             "Press ⌃⌥⌘T, click 🎙 in the toolbar, or choose Start Transcription. The microphone and Mac system audio are recorded together only while you record. Press again to stop; on-device speech recognition then writes a separate <local timestamp>-audio-transcript.md in your notes folder. Recognized words are grouped into readable phrases, entries are labelled Microphone or System audio, a microphone echo of nearby system audio is omitted, and a missing source is marked as not captured. Audio is never uploaded and temporary audio is deleted after success, failure, or the next launch. The recording never changes your drawing or Save Note."),
             ("🔒  Accessibility",
-             "Grant Accessibility access in System Settings so ⌘⇧D and hold-to-draw work from other apps. Without it, the app falls back to direct drawing and the HUD shows Draw: ON in orange."),
+             "Grant Accessibility access in System Settings so ⌘⇧D and drawing work from other apps. Without it, the app falls back to direct drawing and the HUD shows Draw: ON in orange."),
         ]
 
         for (heading, body) in steps {

@@ -1,34 +1,5 @@
 import AppKit
 
-// MARK: - Tool
-
-enum DrawingTool {
-    case pen
-    case line
-    case rectangle
-    case circle
-    case arrow
-    case highlighter
-}
-
-// MARK: - Stroke model
-
-struct Stroke {
-    enum Shape {
-        case pen([CGPoint])       // freehand — list of points
-        case line(CGPoint, CGPoint)
-        case rectangle(CGRect)
-        case circle(CGRect)       // bounding rect
-        case arrow(CGPoint, CGPoint)
-    }
-
-    var shape: Shape
-    var color: NSColor
-    var lineWidth: CGFloat
-    var isHighlighter: Bool
-    var createdAt: Date = Date()  // used for fade-out timer
-}
-
 // MARK: - CanvasView
 
 /// Transparent NSView that records strokes and shapes and redraws them.
@@ -38,6 +9,12 @@ class CanvasView: NSView {
     var strokes: [Stroke] = []
     private var currentStroke: Stroke?
     private var dragStart: CGPoint = .zero   // anchor for shape tools
+
+    /// Every stroke currently visible, including an in-progress stroke.
+    /// Used by the note exporter so a capture matches what the user sees.
+    var visibleStrokes: [Stroke] {
+        strokes + (currentStroke.map { [$0] } ?? [])
+    }
 
     // Tool settings (mutated by ToolbarPanel)
     var currentColor: NSColor = .systemRed {

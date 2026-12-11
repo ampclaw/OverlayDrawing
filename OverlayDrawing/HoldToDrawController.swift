@@ -5,10 +5,12 @@ import CoreGraphics
 
 /// Tunable values for the hold-to-draw gesture.
 struct HoldToDrawConfiguration {
-    /// A stationary press must last this long before drawing begins.
-    var activationInterval: TimeInterval = 1.0
-    /// The pointer may wander this far before the hold is treated as a drag.
-    var movementTolerance: CGFloat = 6.0
+    /// A stationary press must last this long before drawing begins. Dragging
+    /// starts a stroke immediately, without waiting for this interval.
+    var activationInterval: TimeInterval = 0.5
+    /// Moving the pointer this far turns the press into a stroke. Small hand
+    /// movement below this value is treated as a click and passed through.
+    var movementTolerance: CGFloat = 8.0
     /// Cursor feedback update rate while arming or drawing.
     var feedbackInterval: TimeInterval = 1.0 / 30.0
     /// Number of timeout notices tolerated before reporting hold-to-draw unavailable.
@@ -68,9 +70,13 @@ protocol HoldToDrawControllerDelegate: AnyObject {
 /// Intercepts primary-button gestures with a session event tap while Draw ON.
 ///
 /// A press is withheld until it resolves:
-/// - release or movement before the threshold → replay the original press/drag
-/// - stationary for the threshold → suppress the gesture from the app and draw
+/// - moving beyond the drag threshold → start drawing immediately
+/// - stationary for the hold threshold → start drawing (useful for dots)
+/// - releasing before either → replay the original press so the click reaches
+///   the app underneath
 ///
+/// This keeps taps, clicks, and scrolling click-through while an ordinary
+/// press-and-drag draws right away, which is what trackpad users expect.
 /// The controller never flips `OverlayWindow.ignoresMouseEvents`; it drives the
 /// canvas directly so the overlay can stay click-through the whole time.
 final class HoldToDrawController {
@@ -428,9 +434,12 @@ final class HoldToDrawController {
             let dy = point.y - startPoint.y
             let distance = sqrt(dx * dx + dy * dy)
 
+            // A normal press-and-drag starts a stroke right away. Without this,
+            // trackpad users had to hold perfectly still for a second before
+            // any movement would draw, and ordinary drags passed through to
+            // the app underneath.
             if distance > configuration.movementTolerance {
-                cancelArming(reason: .movement, replay: true, finalEvent: event)
-                gesturePassThrough = true
+                startDrawing(from: startPoint, at: point)
                 return nil
             }
 
@@ -472,16 +481,28 @@ final class HoldToDrawController {
         guard case .arming(let startPoint, let startedAt) = state else { return }
         guard now - startedAt >= configuration.activationInterval else { return }
 
+        startDrawing(from: startPoint, at: lastPoint)
+    }
+
+    /// Begins a stroke at the press location and carries it to the current
+    /// pointer location. Used both when a drag crosses the movement threshold
+    /// and when a stationary press completes the hold interval.
+    private func startDrawing(from startPoint: CGPoint, at point: CGPoint) {
+        let now = ProcessInfo.processInfo.systemUptime
+        pendingDownEvent = nil
         drawingStartedAt = now
+        lastPoint = point
+
         canvas?.beginControllerStroke(at: startPoint)
-        if abs(lastPoint.x - startPoint.x) > 0.01 || abs(lastPoint.y - startPoint.y) > 0.01 {
-            canvas?.extendControllerStroke(to: lastPoint)
+        if abs(point.x - startPoint.x) > 0.01 || abs(point.y - startPoint.y) > 0.01 {
+            canvas?.extendControllerStroke(to: point)
         }
-        cursorView?.beginDrawing(at: lastPoint)
-        setState(.drawing(lastPoint: lastPoint))
+        cursorView?.beginDrawing(at: point)
+        setState(.drawing(lastPoint: point))
     }
 
     private func finishDrawing() {
+        pendingDownEvent = nil
         canvas?.finishControllerStroke()
         cursorView?.endDrawing()
         stopFeedbackTimer()

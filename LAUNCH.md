@@ -10,12 +10,40 @@ You don't need to "be good at selling." For Mac utilities, selling is just:
 ## Step 1: Ship the Repo & Beta Release (15 min)
 
 1. Push this repo to `https://github.com/ampclaw/OverlayDrawing` (make it public).
-2. Create a GitHub Release (`v0.1.0-beta`) and attach `OverlayDrawing.dmg`.
+2. Create a GitHub Release (`v0.2.0-beta`) and attach `OverlayDrawing.dmg`.
 3. Enable **GitHub Pages** for `docs/`:
    - Open your repo on GitHub → **Settings → Pages**
    - Under **Build and deployment → Source**, pick **Deploy from a branch**
    - Select **Branch: `main`** and **Folder: `/docs`**, then click **Save**
    - Your site will go live at `https://ampclaw.github.io/OverlayDrawing/` in ~1 minute.
+
+---
+
+## Step 1.5: Validate Save Note (10 min)
+
+Run these checks before publishing the beta:
+
+1. Press **`⌘⇧S`** with no drawing mode active. The first run should ask for a notes folder, defaulting to `~/Documents/OverlayDrawing Notes`, and remember the choice. If macOS asks for **Screen Recording** access, grant it and click **Relaunch** (or reopen the app); a denied grant must show a failure card with **Open Settings…** and **Relaunch**, not save an annotations-only image. Save again: no picker or progress window should appear, and drawing should remain responsive.
+   - Test the DMG copy in `/Applications`, not an ad-hoc Xcode build. Ad-hoc builds get a new code identity on every rebuild, so macOS forgets the Screen Recording and Accessibility grants. If you already granted access to another copy, run `tccutil reset ScreenCapture com.ampclaw.OverlayDrawing` and `tccutil reset Accessibility com.ampclaw.OverlayDrawing`, then launch the DMG copy and grant both once.
+2. On a Safari article, highlight two adjacent paragraphs and box one term. Confirm the saved note contains:
+   - the composited annotated image at `assets/<stem>.png`,
+   - a sentence-case title and, when Apple Intelligence is on, a summary, key points, terms, and any genuine open questions,
+   - the highlight text reproduced exactly from OCR,
+   - a **References** section with the visible page title and/or URL, and no app/display Source section,
+   - a rectangle/annotation description,
+   - a collapsible OCR transcript split into the annotated window and other visible windows.
+   - The note and image appear immediately with a **Saved** confirmation; if enrichment is still running, **Adding summary…** appears briefly and the same Markdown file is updated in place.
+3. Repeat on a code editor or terminal screen with a highlighter. Exact quotations must match the screen; key points and terms must stay grounded in the focused text and must not invent quote text.
+4. Repeat on a slide with an arrow and a circle, then on a handwriting note or simple diagram.
+5. Try a screen with no readable text: the note should still save with a "no text recognized" notice.
+6. Disable Apple Intelligence and save again. The note must still save deterministically with `ai: "none"`, a key-points section, a References section with detected links/paths when present, an unavailable-summary notice, and no app/display Source section.
+7. Verify the filename timestamp matches the Mac's local clock and time zone.
+8. Verify the old **`💾` / Save Drawing to Desktop** PNG path still produces the same composited PNG as before.
+9. Check dark mode, a secondary display, and a scaled Retina display. The captured image should match the screen region under the overlay without any HUD, cursor, or progress panel.
+10. Open a book or PDF with a visible title, then a page with a URL and a file path. Confirm the References section labels the book/article/document/web/file reference, links URLs, and never shows an invented title or a generic Source block.
+11. On a busy screen, time a save from ⌘⇧S to the **Saved** pill. The deterministic note/image should appear quickly; the summary stage may finish later. Confirm a second save still works while the first summary is being added.
+
+**SDK note:** the deterministic note and text-only macOS 26 enrichment build at the macOS 13 deployment target. The optional image-attachment path (handwriting/diagram reading on macOS 27+) requires the **macOS 27.2+ SDK** and the `OVERLAY_IMAGE_ENRICHMENT` compile flag. Building that path with the Xcode 27.0 beta SDK is not supported in this environment. Keep the flag off for the beta release unless you have verified the 27.2 SDK build and runtime.
 
 ---
 
@@ -46,7 +74,7 @@ Create a **Lemon Squeezy** or **Gumroad** product (both are free until you make 
   > - Pen, line, rectangle, circle, arrow, eraser + PNG screenshot export
   > - 100% native Swift & AppKit
   >
-  > Note: v0.1 is an unsigned beta (build from source or open via System Settings → Privacy & Security → Open Anyway). Backing v1.0 funds Apple Developer notarization and gets you lifetime updates.
+  > Note: v0.2 is a beta that is signed but not yet notarized (build from source or open via System Settings → Privacy & Security → Open Anyway). Backing v1.0 funds Apple notarization and gets you lifetime updates.
 
 Update the two `href` links in `docs/index.html` once your Release & Gumroad URLs are live.
 
@@ -73,7 +101,7 @@ Update the two `href` links in `docs/index.html` once your Release & Gumroad URL
 > Demo & GitHub: https://github.com/ampclaw/OverlayDrawing
 > Website: https://ampclaw.github.io/OverlayDrawing/
 >
-> Honest note: I haven't paid for an Apple Developer account yet while validating if people find this useful, so the v0.1 `.dmg` is unsigned (or you can build directly in Xcode). Would love blunt feedback—what's missing before you'd actually use this daily?
+> Honest note: the v0.2 `.dmg` is signed but not notarized (or you can build directly in Xcode). Would love blunt feedback—what's missing before you'd actually use this daily?
 
 ---
 
@@ -90,7 +118,7 @@ Update the two `href` links in `docs/index.html` once your Release & Gumroad URL
 > - Optional auto-fade timer (1–60s) for ephemeral pointer strokes
 > - Screen-composite PNG export via `CGWindowListCreateImage`
 >
-> Source & unsigned v0.1 beta: https://github.com/ampclaw/OverlayDrawing
+> Source & beta v0.2 download: https://github.com/ampclaw/OverlayDrawing
 > Landing page (interactive canvas preview): https://ampclaw.github.io/OverlayDrawing/
 >
 > Curious what features or workflow gaps would make this genuinely useful for technical demos.

@@ -16,6 +16,48 @@
 		AA00000100000000000000C0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000009D /* Assets.xcassets */; };
 		AA00000100000000000000D0 /* DrawingCursorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000000000D1 /* DrawingCursorView.swift */; };
 		AA00000100000000000000E0 /* HoldToDrawController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000000000E1 /* HoldToDrawController.swift */; };
+		AA0000010000000000000111 /* DrawingModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000101 /* DrawingModel.swift */; };
+		AA0000010000000000000112 /* StrokeRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000102 /* StrokeRenderer.swift */; };
+		AA0000010000000000000113 /* NoteModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000103 /* NoteModels.swift */; };
+		AA0000010000000000000114 /* TextRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000104 /* TextRecognitionService.swift */; };
+		AA0000010000000000000115 /* AnnotationBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000105 /* AnnotationBuilder.swift */; };
+		AA0000010000000000000116 /* NoteTextSanitizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000106 /* NoteTextSanitizer.swift */; };
+		AA0000010000000000000117 /* NoteEnricher.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000107 /* NoteEnricher.swift */; };
+		AA0000010000000000000118 /* ScreenCaptureService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000108 /* ScreenCaptureService.swift */; };
+		AA0000010000000000000119 /* MarkdownNoteRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000109 /* MarkdownNoteRenderer.swift */; };
+		AA000001000000000000011A /* NoteStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000010A /* NoteStorage.swift */; };
+		AA000001000000000000011B /* NoteProgressPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000010B /* NoteProgressPanel.swift */; };
+		AA000001000000000000011C /* NoteExportCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000010C /* NoteExportCoordinator.swift */; };
+		AA0000020000000000000111 /* TestFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000101 /* TestFixtures.swift */; };
+		AA0000020000000000000112 /* NoteSlugStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000102 /* NoteSlugStorageTests.swift */; };
+		AA0000020000000000000113 /* AnnotationGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000103 /* AnnotationGeometryTests.swift */; };
+		AA0000020000000000000114 /* MarkdownRenderingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000104 /* MarkdownRenderingTests.swift */; };
+		AA0000020000000000000115 /* EnrichmentSanitizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000105 /* EnrichmentSanitizerTests.swift */; };
+		AA0000020000000000000116 /* CaptureValidationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000106 /* CaptureValidationTests.swift */; };
+		AA0000020000000000000121 /* DrawingModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000101 /* DrawingModel.swift */; };
+		AA0000020000000000000122 /* NoteModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000103 /* NoteModels.swift */; };
+		AA0000020000000000000123 /* StrokeRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000102 /* StrokeRenderer.swift */; };
+		AA0000020000000000000124 /* TextRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000104 /* TextRecognitionService.swift */; };
+		AA0000020000000000000125 /* AnnotationBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000105 /* AnnotationBuilder.swift */; };
+		AA0000020000000000000126 /* NoteTextSanitizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000106 /* NoteTextSanitizer.swift */; };
+		AA0000020000000000000127 /* NoteEnricher.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000107 /* NoteEnricher.swift */; };
+		AA0000020000000000000128 /* MarkdownNoteRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000109 /* MarkdownNoteRenderer.swift */; };
+		AA0000020000000000000129 /* NoteStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000010A /* NoteStorage.swift */; };
+		AA0000010000000000000140 /* TranscriptModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000130 /* TranscriptModels.swift */; };
+		AA0000010000000000000141 /* TranscriptTempStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000131 /* TranscriptTempStore.swift */; };
+		AA0000010000000000000142 /* TranscriptRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000132 /* TranscriptRenderer.swift */; };
+		AA0000010000000000000143 /* TranscriptPermissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000133 /* TranscriptPermissions.swift */; };
+		AA0000010000000000000144 /* AudioCaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000134 /* AudioCaptureController.swift */; };
+		AA0000010000000000000145 /* SpeechTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000135 /* SpeechTranscriber.swift */; };
+		AA0000010000000000000146 /* TranscriptCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000136 /* TranscriptCoordinator.swift */; };
+		AA0000020000000000000140 /* TranscriptModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000130 /* TranscriptModels.swift */; };
+		AA0000020000000000000141 /* TranscriptTempStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000131 /* TranscriptTempStore.swift */; };
+		AA0000020000000000000142 /* TranscriptRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000132 /* TranscriptRenderer.swift */; };
+		AA0000010000000000000147 /* TranscriptCoordinator+Live.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000137 /* TranscriptCoordinator+Live.swift */; };
+		AA0000020000000000000148 /* TranscriptCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000136 /* TranscriptCoordinator.swift */; };
+		AA0000020000000000000149 /* SpeechTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000135 /* SpeechTranscriber.swift */; };
+		AA0000020000000000000107 /* TranscriptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000108 /* TranscriptTests.swift */; };
+		AA000002000000000000014A /* AudioCaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000134 /* AudioCaptureController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,11 +71,56 @@
 		AA000001000000000000009D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA00000100000000000000D1 /* DrawingCursorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingCursorView.swift; sourceTree = "<group>"; };
 		AA00000100000000000000E1 /* HoldToDrawController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldToDrawController.swift; sourceTree = "<group>"; };
+		AA0000010000000000000101 /* DrawingModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingModel.swift; sourceTree = "<group>"; };
+		AA0000010000000000000102 /* StrokeRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrokeRenderer.swift; sourceTree = "<group>"; };
+		AA0000010000000000000103 /* NoteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteModels.swift; sourceTree = "<group>"; };
+		AA0000010000000000000104 /* TextRecognitionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextRecognitionService.swift; sourceTree = "<group>"; };
+		AA0000010000000000000105 /* AnnotationBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationBuilder.swift; sourceTree = "<group>"; };
+		AA0000010000000000000106 /* NoteTextSanitizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTextSanitizer.swift; sourceTree = "<group>"; };
+		AA0000010000000000000107 /* NoteEnricher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEnricher.swift; sourceTree = "<group>"; };
+		AA0000010000000000000108 /* ScreenCaptureService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureService.swift; sourceTree = "<group>"; };
+		AA0000010000000000000109 /* MarkdownNoteRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownNoteRenderer.swift; sourceTree = "<group>"; };
+		AA000001000000000000010A /* NoteStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStorage.swift; sourceTree = "<group>"; };
+		AA000001000000000000010B /* NoteProgressPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteProgressPanel.swift; sourceTree = "<group>"; };
+		AA000001000000000000010C /* NoteExportCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteExportCoordinator.swift; sourceTree = "<group>"; };
 		AA00000100000000000000BA /* OverlayDrawing.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OverlayDrawing.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000020000000000000001 /* OverlayDrawingTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OverlayDrawingTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000020000000000000101 /* TestFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestFixtures.swift; sourceTree = "<group>"; };
+		AA0000020000000000000102 /* NoteSlugStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteSlugStorageTests.swift; sourceTree = "<group>"; };
+		AA0000020000000000000103 /* AnnotationGeometryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationGeometryTests.swift; sourceTree = "<group>"; };
+		AA0000020000000000000104 /* MarkdownRenderingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownRenderingTests.swift; sourceTree = "<group>"; };
+		AA0000020000000000000105 /* EnrichmentSanitizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnrichmentSanitizerTests.swift; sourceTree = "<group>"; };
+		AA0000020000000000000106 /* CaptureValidationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureValidationTests.swift; sourceTree = "<group>"; };
+		AA0000010000000000000130 /* TranscriptModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptModels.swift; sourceTree = "<group>"; };
+		AA0000010000000000000131 /* TranscriptTempStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptTempStore.swift; sourceTree = "<group>"; };
+		AA0000010000000000000132 /* TranscriptRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptRenderer.swift; sourceTree = "<group>"; };
+		AA0000010000000000000133 /* TranscriptPermissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptPermissions.swift; sourceTree = "<group>"; };
+		AA0000010000000000000134 /* AudioCaptureController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCaptureController.swift; sourceTree = "<group>"; };
+		AA0000010000000000000135 /* SpeechTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriber.swift; sourceTree = "<group>"; };
+		AA0000010000000000000136 /* TranscriptCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptCoordinator.swift; sourceTree = "<group>"; };
+		AA0000010000000000000137 /* TranscriptCoordinator+Live.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptCoordinator+Live.swift"; sourceTree = "<group>"; };
+		AA0000020000000000000108 /* TranscriptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		AA0000020000000000000090 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA00000100000000000000AA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA000001000000000000009A;
+			remoteInfo = OverlayDrawing;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		AA0000010000000000000040 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000020000000000000040 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -47,6 +134,7 @@
 			isa = PBXGroup;
 			children = (
 				AA000001000000000000007A /* OverlayDrawing */,
+				AA0000020000000000000010 /* OverlayDrawingTests */,
 				AA000001000000000000008A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -56,13 +144,33 @@
 			children = (
 				AA000001000000000000001A /* AppDelegate.swift */,
 				AA000001000000000000002A /* CanvasView.swift */,
+				AA0000010000000000000105 /* AnnotationBuilder.swift */,
+				AA0000010000000000000101 /* DrawingModel.swift */,
 				AA00000100000000000000D1 /* DrawingCursorView.swift */,
 				AA00000100000000000000E1 /* HoldToDrawController.swift */,
+				AA0000010000000000000109 /* MarkdownNoteRenderer.swift */,
+				AA0000010000000000000107 /* NoteEnricher.swift */,
+				AA000001000000000000010C /* NoteExportCoordinator.swift */,
+				AA0000010000000000000103 /* NoteModels.swift */,
+				AA000001000000000000010B /* NoteProgressPanel.swift */,
+				AA000001000000000000010A /* NoteStorage.swift */,
+				AA0000010000000000000106 /* NoteTextSanitizer.swift */,
 				AA000001000000000000003A /* OverlayWindow.swift */,
+				AA0000010000000000000108 /* ScreenCaptureService.swift */,
+				AA0000010000000000000102 /* StrokeRenderer.swift */,
+				AA0000010000000000000104 /* TextRecognitionService.swift */,
 				AA000001000000000000004A /* ToolbarPanel.swift */,
 				AA000001000000000000009B /* main.swift */,
 				AA000001000000000000009C /* WelcomeWindow.swift */,
 				AA000001000000000000009D /* Assets.xcassets */,
+				AA0000010000000000000130 /* TranscriptModels.swift */,
+				AA0000010000000000000131 /* TranscriptTempStore.swift */,
+				AA0000010000000000000132 /* TranscriptRenderer.swift */,
+				AA0000010000000000000133 /* TranscriptPermissions.swift */,
+				AA0000010000000000000134 /* AudioCaptureController.swift */,
+				AA0000010000000000000135 /* SpeechTranscriber.swift */,
+				AA0000010000000000000136 /* TranscriptCoordinator.swift */,
+				AA0000010000000000000137 /* TranscriptCoordinator+Live.swift */,
 				AA000001000000000000005A /* Info.plist */,
 			);
 			path = OverlayDrawing;
@@ -72,8 +180,23 @@
 			isa = PBXGroup;
 			children = (
 				AA00000100000000000000BA /* OverlayDrawing.app */,
+				AA0000020000000000000001 /* OverlayDrawingTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		AA0000020000000000000010 /* OverlayDrawingTests */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000020000000000000101 /* TestFixtures.swift */,
+				AA0000020000000000000102 /* NoteSlugStorageTests.swift */,
+				AA0000020000000000000103 /* AnnotationGeometryTests.swift */,
+				AA0000020000000000000104 /* MarkdownRenderingTests.swift */,
+				AA0000020000000000000105 /* EnrichmentSanitizerTests.swift */,
+				AA0000020000000000000108 /* TranscriptTests.swift */,
+				AA0000020000000000000106 /* CaptureValidationTests.swift */,
+			);
+			path = OverlayDrawingTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -96,6 +219,23 @@
 			productReference = AA00000100000000000000BA /* OverlayDrawing.app */;
 			productType = "com.apple.product-type.application";
 		};
+		AA0000020000000000000020 /* OverlayDrawingTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000020000000000000060 /* Build configuration list for PBXNativeTarget "OverlayDrawingTests" */;
+			buildPhases = (
+				AA0000020000000000000030 /* Sources */,
+				AA0000020000000000000040 /* Frameworks */,
+				AA0000020000000000000050 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OverlayDrawingTests;
+			productName = OverlayDrawingTests;
+			productReference = AA0000020000000000000001 /* OverlayDrawingTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -107,6 +247,9 @@
 				LastUpgradeCheck = 2650;
 				TargetAttributes = {
 					AA000001000000000000009A = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					AA0000020000000000000020 = {
 						CreatedOnToolsVersion = 15.0;
 					};
 				};
@@ -125,6 +268,7 @@
 			projectRoot = "";
 			targets = (
 				AA000001000000000000009A /* OverlayDrawing */,
+				AA0000020000000000000020 /* OverlayDrawingTests */,
 			);
 		};
 /* End PBXProject section */
@@ -138,6 +282,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000020000000000000050 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -147,12 +298,61 @@
 			files = (
 				AA0000010000000000000060 /* AppDelegate.swift in Sources */,
 				AA0000010000000000000070 /* CanvasView.swift in Sources */,
+				AA0000010000000000000115 /* AnnotationBuilder.swift in Sources */,
+				AA0000010000000000000111 /* DrawingModel.swift in Sources */,
 				AA00000100000000000000D0 /* DrawingCursorView.swift in Sources */,
 				AA00000100000000000000E0 /* HoldToDrawController.swift in Sources */,
+				AA0000010000000000000119 /* MarkdownNoteRenderer.swift in Sources */,
+				AA0000010000000000000117 /* NoteEnricher.swift in Sources */,
+				AA000001000000000000011C /* NoteExportCoordinator.swift in Sources */,
+				AA0000010000000000000113 /* NoteModels.swift in Sources */,
+				AA0000010000000000000140 /* TranscriptModels.swift in Sources */,
+				AA0000010000000000000141 /* TranscriptTempStore.swift in Sources */,
+				AA0000010000000000000142 /* TranscriptRenderer.swift in Sources */,
+				AA0000010000000000000143 /* TranscriptPermissions.swift in Sources */,
+				AA0000010000000000000144 /* AudioCaptureController.swift in Sources */,
+				AA0000010000000000000145 /* SpeechTranscriber.swift in Sources */,
+				AA0000010000000000000146 /* TranscriptCoordinator.swift in Sources */,
+				AA0000010000000000000147 /* TranscriptCoordinator+Live.swift in Sources */,
+				AA000001000000000000011B /* NoteProgressPanel.swift in Sources */,
+				AA000001000000000000011A /* NoteStorage.swift in Sources */,
+				AA0000010000000000000116 /* NoteTextSanitizer.swift in Sources */,
 				AA0000010000000000000080 /* OverlayWindow.swift in Sources */,
+				AA0000010000000000000118 /* ScreenCaptureService.swift in Sources */,
+				AA0000010000000000000112 /* StrokeRenderer.swift in Sources */,
+				AA0000010000000000000114 /* TextRecognitionService.swift in Sources */,
 				AA0000010000000000000090 /* ToolbarPanel.swift in Sources */,
 				AA00000100000000000000A0 /* main.swift in Sources */,
 				AA00000100000000000000B0 /* WelcomeWindow.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000020000000000000030 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000020000000000000111 /* TestFixtures.swift in Sources */,
+				AA0000020000000000000112 /* NoteSlugStorageTests.swift in Sources */,
+				AA0000020000000000000113 /* AnnotationGeometryTests.swift in Sources */,
+				AA0000020000000000000114 /* MarkdownRenderingTests.swift in Sources */,
+				AA0000020000000000000115 /* EnrichmentSanitizerTests.swift in Sources */,
+				AA0000020000000000000116 /* CaptureValidationTests.swift in Sources */,
+				AA0000020000000000000121 /* DrawingModel.swift in Sources */,
+				AA0000020000000000000122 /* NoteModels.swift in Sources */,
+				AA0000020000000000000123 /* StrokeRenderer.swift in Sources */,
+				AA0000020000000000000124 /* TextRecognitionService.swift in Sources */,
+				AA0000020000000000000125 /* AnnotationBuilder.swift in Sources */,
+				AA0000020000000000000126 /* NoteTextSanitizer.swift in Sources */,
+				AA0000020000000000000127 /* NoteEnricher.swift in Sources */,
+				AA0000020000000000000128 /* MarkdownNoteRenderer.swift in Sources */,
+				AA0000020000000000000140 /* TranscriptModels.swift in Sources */,
+				AA0000020000000000000141 /* TranscriptTempStore.swift in Sources */,
+				AA0000020000000000000142 /* TranscriptRenderer.swift in Sources */,
+				AA0000020000000000000148 /* TranscriptCoordinator.swift in Sources */,
+				AA0000020000000000000149 /* SpeechTranscriber.swift in Sources */,
+				AA0000020000000000000107 /* TranscriptTests.swift in Sources */,
+				AA000002000000000000014A /* AudioCaptureController.swift in Sources */,
+				AA0000020000000000000129 /* NoteStorage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -165,7 +365,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = VRWAF43366;
 				ENABLE_APP_SANDBOX = NO;
@@ -176,7 +376,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ampclaw.OverlayDrawing;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -190,7 +390,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = VRWAF43366;
 				ENABLE_APP_SANDBOX = NO;
@@ -201,7 +401,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ampclaw.OverlayDrawing;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -332,6 +532,54 @@
 			};
 			name = Release;
 		};
+		AA0000020000000000000070 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = VRWAF43366;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ampclaw.OverlayDrawingTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AA0000020000000000000080 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = VRWAF43366;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ampclaw.OverlayDrawingTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -349,6 +597,15 @@
 			buildConfigurations = (
 				AA00000100000000000000EA /* Debug */,
 				AA00000100000000000000FA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000020000000000000060 /* Build configuration list for PBXNativeTarget "OverlayDrawingTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000020000000000000070 /* Debug */,
+				AA0000020000000000000080 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

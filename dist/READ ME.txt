@@ -1,0 +1,82 @@
+OverlayDrawing 1.0 — test build
+===============================
+
+1. Drag OverlayDrawing.app into the Applications folder.
+2. Launch it from Applications (not from this disk image). A ✏️ appears in the menu bar.
+3. If macOS asks for Accessibility access, enable OverlayDrawing in
+   System Settings → Privacy & Security → Accessibility.
+4. Press ⌘⇧S to save a Markdown knowledge note. The first save asks for a
+   folder (default ~/Documents/OverlayDrawing Notes) and remembers it. If macOS
+   asks for Screen Recording access, enable OverlayDrawing in System Settings →
+   Privacy & Security → Screen Recording, then click Relaunch in the app (or
+   quit and reopen it). The deterministic note and image are written immediately
+   and the toolbar briefly shows Saved. If Apple Intelligence is still working,
+   the toolbar shows Adding summary… before the same Markdown file is updated.
+   Click Open in the toolbar status pill to open the saved note, or use
+   Open Last Note in the menu bar later.
+
+   Each note includes the full annotated screen, exact highlighted text, key
+   points, terms, highlights, annotation details, visible book/article/document/
+   URL references, and a collapsible OCR transcript. Text inside your marks — or
+   in the frontmost window when you drew nothing — is treated as the focus; text
+   from other windows is listed separately as background. Filenames use your
+   Mac's local time. Apple Intelligence adds on-device summaries, terms,
+   questions, and references when available; without it the note still saves
+   deterministically.
+
+Transcription
+-------------
+Press ⌃⌥⌘T, click 🎙 in the toolbar, or choose Start Transcription from the
+menu bar. The button turns into ⏹ and the third-row status pill shows the
+elapsed recording time; press again to stop. The microphone and Mac system
+audio are recorded together while you work. On-device speech recognition then
+writes a separate <local timestamp>-audio-transcript.md into the same notes
+folder — it never modifies the knowledge note and creates no image.
+
+Transcript entries are labelled Microphone or System audio and grouped into
+readable phrases. A microphone echo of nearby system audio is omitted, and if
+one source is unavailable, the session continues with the other and lists the
+missing source as not captured. The first use asks for Microphone and Speech Recognition
+access; system audio reuses the Screen Recording permission. Recognition is
+always on-device. If the current language has no on-device model, the app
+refuses with an actionable message instead of uploading audio.
+
+Raw audio lives only in a temporary folder and is deleted after success,
+failure, or the next launch. Click Open on the transcript status pill, or use
+Open Last Transcript in the menu bar later.
+
+Drawing
+-------
+Press ⌘⇧D or click "Draw: OFF" to turn drawing on. Quick clicks and scrolling
+pass through to the app underneath; press and drag to draw a stroke right
+away. Hold still for half a second to place a dot. Hold ⌥ or ⌃ to click, drag, or
+scroll underneath without turning drawing off.
+
+Testing permissions
+-------------------
+macOS ties Accessibility and Screen Recording grants to the app's code
+signature. Keep this copy in Applications and use it for all tests. An Xcode
+build or an ad-hoc build has a different signature, so macOS treats it as a
+different app and asks again.
+
+If you already granted permission to a different copy of OverlayDrawing, reset
+the old grants once in Terminal (quit OverlayDrawing first), then grant both
+permissions to this copy:
+
+    tccutil reset ScreenCapture com.ampclaw.OverlayDrawing
+    tccutil reset Accessibility com.ampclaw.OverlayDrawing
+    tccutil reset Microphone com.ampclaw.OverlayDrawing
+    tccutil reset SpeechRecognition com.ampclaw.OverlayDrawing
+    tccutil reset ScreenCapture com.yourname.OverlayDrawing
+    tccutil reset Accessibility com.yourname.OverlayDrawing
+    tccutil reset Microphone com.yourname.OverlayDrawing
+    tccutil reset SpeechRecognition com.yourname.OverlayDrawing
+
+To force the first-run prompts again, also clear the one-time flags:
+
+    defaults delete com.ampclaw.OverlayDrawing didRequestScreenRecordingAccess
+    defaults delete com.ampclaw.OverlayDrawing didPromptAccessibilityAccess
+
+This build is signed with an Apple Development certificate and is not
+notarized. On a different Mac, right-click OverlayDrawing.app and choose Open
+the first time, or allow it in System Settings → Privacy & Security.

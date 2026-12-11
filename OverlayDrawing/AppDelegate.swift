@@ -8,6 +8,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var toolbarPanel: ToolbarPanel!
     var statusItem: NSStatusItem!
     var welcomeWindow: WelcomeWindow?
+    var noteCoordinator: NoteExportCoordinator!
+    var transcriptCoordinator: TranscriptCoordinator!
+    private var noteBadgeReset: DispatchWorkItem?
+    private var lastSavedNoteURL: URL?
+    private var openLastNoteItem: NSMenuItem?
+    private var lastSavedTranscriptURL: URL?
+    private var transcriptMenuItem: NSMenuItem?
+    private var openLastTranscriptItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // No dock icon — lives in the menu bar only
@@ -16,6 +24,54 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         overlayWindow = OverlayWindow()
         let canvas = overlayWindow.contentView as! CanvasView
         toolbarPanel = ToolbarPanel(canvas: canvas, overlay: overlayWindow)
+        noteCoordinator = NoteExportCoordinator(overlay: overlayWindow, canvas: canvas)
+        noteCoordinator.onExportingChanged = { [weak self] exporting in
+            self?.toolbarPanel.setNoteExporting(exporting)
+        }
+        noteCoordinator.onStageChanged = { [weak self] stage in
+            self?.toolbarPanel.setNoteStage(stage)
+        }
+        noteCoordinator.onBackgroundSaveSucceeded = { [weak self] url in
+            guard let self else { return }
+            self.lastSavedNoteURL = url
+            self.openLastNoteItem?.isEnabled = true
+            self.toolbarPanel.setSavedNote(url)
+            self.flashNoteSaved()
+        }
+        toolbarPanel.onOpenNote = { url in
+            NSWorkspace.shared.open(url)
+        }
+        toolbarPanel.onSaveNote = { [weak self] in
+            Task { @MainActor in
+                self?.noteCoordinator.saveNote()
+            }
+        }
+
+        // MARK: Transcription wiring
+        transcriptCoordinator = TranscriptCoordinator()
+        TranscriptCoordinator.cleanupStaleRecordings()
+        transcriptCoordinator.onStateChanged = { [weak self] state in
+            guard let self else { return }
+            if case .recording = state {
+                self.toolbarPanel.setTranscriptMissingSources(self.transcriptCoordinator.missingSources)
+            }
+            self.toolbarPanel.setTranscriptStage(state)
+            self.transcriptMenuItem?.title = self.transcriptionMenuTitle(for: state)
+            if case .saved(let url) = state {
+                self.lastSavedTranscriptURL = url
+                self.openLastTranscriptItem?.isEnabled = true
+                self.flashTranscriptSaved()
+            }
+        }
+        transcriptCoordinator.onElapsedChanged = { [weak self] elapsed in
+            self?.toolbarPanel.setTranscriptElapsed(elapsed)
+        }
+        toolbarPanel.onToggleTranscription = { [weak self] in
+            self?.transcriptCoordinator.toggle()
+        }
+        toolbarPanel.onOpenTranscript = { url in
+            NSWorkspace.shared.open(url)
+        }
 
         // Update toolbar label whenever ⌥/⌃ pass-through flips
         overlayWindow.onPassThroughChanged = { [weak self] isPassThrough in
@@ -33,6 +89,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         overlayWindow.onDrawingModeChanged = { [weak self] enabled in
             DispatchQueue.main.async {
+                self?.noteBadgeReset?.cancel()
+                self?.noteBadgeReset = nil
                 self?.statusItem?.button?.title = enabled ? "🖊️" : "✏️"
             }
         }
@@ -43,6 +101,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusBarMenu()
         setupGlobalHotkey()
         checkAccessibilityPermission()
+        NoteExportCoordinator.warmUp()
 
         // Show welcome screen on first launch (or if user hasn't dismissed it)
         if !UserDefaults.standard.bool(forKey: "welcomeShown") {
@@ -52,15 +111,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Accessibility
 
-    /// Global key monitors require Accessibility access. Prompt the user if it
-    /// hasn't been granted yet so the ⌘⇧D hotkey actually works.
+    /// Global key monitors require Accessibility access. Prompt once per
+    /// installation; repeating the system prompt on every launch (especially
+    /// after an ad-hoc rebuild changes the app's code identity) is noise. The
+    /// menu and welcome screen keep the Settings shortcut one click away.
     func checkAccessibilityPermission() {
-        let trusted = AXIsProcessTrusted()
-        if !trusted {
-            // Passing the prompt option shows the system dialog automatically.
-            let options: NSDictionary = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true]
-            AXIsProcessTrustedWithOptions(options)
-        }
+        guard !AXIsProcessTrusted() else { return }
+        let defaults = UserDefaults.standard
+        let key = "didPromptAccessibilityAccess"
+        guard !defaults.bool(forKey: key) else { return }
+        defaults.set(true, forKey: key)
+
+        let options: NSDictionary = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true]
+        AXIsProcessTrustedWithOptions(options)
     }
 
     // MARK: - Status Bar
@@ -88,6 +151,39 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                      action: #selector(clearAll), keyEquivalent: "")
         menu.addItem(.separator())
 
+        let noteItem = NSMenuItem(title: "Save Note…",
+                                  action: #selector(saveNote),
+                                  keyEquivalent: "s")
+        noteItem.keyEquivalentModifierMask = [.command, .shift]
+        noteItem.target = self
+        menu.addItem(noteItem)
+
+        let openNoteItem = NSMenuItem(title: "Open Last Note",
+                                      action: #selector(openLastNote),
+                                      keyEquivalent: "")
+        openNoteItem.target = self
+        openNoteItem.isEnabled = false
+        menu.addItem(openNoteItem)
+        openLastNoteItem = openNoteItem
+
+        menu.addItem(.separator())
+
+        let transcribeItem = NSMenuItem(title: "Start Transcription  ⌃⌥⌘T",
+                                        action: #selector(toggleTranscription),
+                                        keyEquivalent: "")
+        transcribeItem.target = self
+        menu.addItem(transcribeItem)
+        transcriptMenuItem = transcribeItem
+
+        let openTranscriptItem = NSMenuItem(title: "Open Last Transcript",
+                                            action: #selector(openLastTranscript),
+                                            keyEquivalent: "")
+        openTranscriptItem.target = self
+        openTranscriptItem.isEnabled = false
+        menu.addItem(openTranscriptItem)
+        openLastTranscriptItem = openTranscriptItem
+
+        menu.addItem(.separator())
         let exportItem = NSMenuItem(title: "Save Drawing to Desktop",
                                     action: #selector(exportDrawing),
                                     keyEquivalent: "")
@@ -105,6 +201,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Quit Overlay Drawing",
                      action: #selector(NSApp.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
+    }
+
+    /// Gives a quiet background save a small, non-blocking confirmation in the
+    /// menu bar, then restores the current drawing-mode icon.
+    private func flashNoteSaved() {
+        noteBadgeReset?.cancel()
+        statusItem?.button?.title = "✅"
+
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.statusItem?.button?.title = self.overlayWindow?.isDrawingEnabled == true
+                ? "🖊️"
+                : "✏️"
+        }
+        noteBadgeReset = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: work)
     }
 
     // MARK: - Welcome
@@ -174,6 +286,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return true
         }
 
+        // ⌘⇧S saves a Markdown note from anywhere (keyCode 1 = 's')
+        if mods == [.command, .shift], event.keyCode == 1 {
+            Task { @MainActor in self.saveNote() }
+            return true
+        }
+
+        // ⌃⌥⌘T starts or stops transcription from anywhere (keyCode 17 = 't')
+        if mods == [.command, .option, .control], event.keyCode == 17 {
+            Task { @MainActor in self.toggleTranscription() }
+            return true
+        }
+
         // Remaining shortcuts only apply while drawing mode is active
         guard overlayWindow.isDrawingEnabled else { return false }
 
@@ -237,5 +361,67 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func exportDrawing() {
         guard let canvas = overlayWindow.contentView as? CanvasView else { return }
         canvas.exportToDisk()
+    }
+
+    @MainActor @objc func saveNote() {
+        noteCoordinator?.saveNote()
+    }
+
+    /// Opens the most recent note from the menu bar, even after the HUD link
+    /// has cleared itself.
+    @objc func openLastNote() {
+        guard let url = lastSavedNoteURL else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    // MARK: - Transcription actions
+
+    @MainActor @objc func toggleTranscription() {
+        transcriptCoordinator?.toggle()
+    }
+
+    /// Opens the most recent transcript from the menu bar, even after the HUD
+    /// chip has reset.
+    @objc func openLastTranscript() {
+        guard let url = lastSavedTranscriptURL else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    /// Menu-bar confirmation, separate from the note badge so a note save and a
+    /// transcription finishing together cannot overwrite each other.
+    private func flashTranscriptSaved() {
+        statusItem?.button?.title = "🎙️"
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.statusItem?.button?.title = self.overlayWindow?.isDrawingEnabled == true
+                ? "🖊️"
+                : "✏️"
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: work)
+    }
+
+    private func transcriptionMenuTitle(for state: TranscriptState) -> String {
+        switch state {
+        case .preparing: return "Preparing Transcription…"
+        case .recording: return "Stop Transcription  ⌃⌥⌘T"
+        case .transcribing: return "Transcribing…"
+        default: return "Start Transcription  ⌃⌥⌘T"
+        }
+    }
+}
+
+extension AppDelegate: NSMenuItemValidation {
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(openLastNote) {
+            return lastSavedNoteURL != nil
+        }
+        if menuItem.action == #selector(openLastTranscript) {
+            return lastSavedTranscriptURL != nil
+        }
+        if menuItem.action == #selector(toggleTranscription) {
+            menuItem.title = transcriptionMenuTitle(for: transcriptCoordinator?.state ?? .idle)
+            return transcriptCoordinator?.canStart == true || transcriptCoordinator?.canStop == true
+        }
+        return true
     }
 }

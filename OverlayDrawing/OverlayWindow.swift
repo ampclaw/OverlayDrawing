@@ -13,7 +13,7 @@ enum OverlayHoldStatus: Equatable {
 /// A borderless, transparent NSPanel that floats above all other windows.
 ///
 /// Draw ON is click-through. While a session event tap is available, pressing
-/// and holding the primary button for one second starts a stroke through
+/// and holding the primary button for half a second starts a stroke through
 /// `HoldToDrawController`; ordinary clicks, drags, and scrolling reach the app
 /// underneath. If the tap cannot be installed, Draw ON falls back to direct
 /// mouse capture so drawing remains available.

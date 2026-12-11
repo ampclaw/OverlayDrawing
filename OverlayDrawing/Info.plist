@@ -6,18 +6,30 @@
     <key>LSUIElement</key>
     <true/>
 
+    <!-- Keep background warm-up and capture responsive instead of being
+         throttled by App Nap while the menu-bar app is in the background. -->
+    <key>NSAppSleepDisabled</key>
+    <true/>
+
     <!-- Required for NSScreenSaverWindowLevel — disable App Sandbox -->
     <key>com.apple.security.app-sandbox</key>
     <false/>
+
+    <!-- Transcription runs entirely with the on-device recognizer. Audio is
+         never uploaded to a server. -->
+    <key>NSMicrophoneUsageDescription</key>
+    <string>OverlayDrawing records your microphone so it can transcribe speech into a note. Audio is transcribed on this Mac and never uploaded.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>OverlayDrawing uses on-device speech recognition to turn your recording into text. Audio and transcripts never leave this Mac.</string>
 
     <key>CFBundleName</key>
     <string>OverlayDrawing</string>
     <key>CFBundleIdentifier</key>
     <string>com.ampclaw.OverlayDrawing</string>
     <key>CFBundleVersion</key>
-    <string>1.0</string>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>$(MARKETING_VERSION)</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>NSHighResolutionCapable</key>
