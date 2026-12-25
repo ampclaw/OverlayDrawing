@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		AA0000010000000000000060 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000001A /* AppDelegate.swift */; };
 		AA0000010000000000000070 /* CanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000002A /* CanvasView.swift */; };
+		AA00000100000000000000F1 /* ReadCaptureWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000000000F3 /* ReadCaptureWindow.swift */; };
+		AA00000100000000000000F2 /* ReadNoteCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000000000F4 /* ReadNoteCoordinator.swift */; };
 		AA0000010000000000000080 /* OverlayWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000003A /* OverlayWindow.swift */; };
 		AA0000010000000000000090 /* ToolbarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000004A /* ToolbarPanel.swift */; };
 		AA00000100000000000000A0 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000009B /* main.swift */; };
@@ -63,6 +65,8 @@
 /* Begin PBXFileReference section */
 		AA000001000000000000001A /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		AA000001000000000000002A /* CanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasView.swift; sourceTree = "<group>"; };
+		AA00000100000000000000F3 /* ReadCaptureWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadCaptureWindow.swift; sourceTree = "<group>"; };
+		AA00000100000000000000F4 /* ReadNoteCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadNoteCoordinator.swift; sourceTree = "<group>"; };
 		AA000001000000000000003A /* OverlayWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayWindow.swift; sourceTree = "<group>"; };
 		AA000001000000000000004A /* ToolbarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarPanel.swift; sourceTree = "<group>"; };
 		AA000001000000000000005A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -144,6 +148,8 @@
 			children = (
 				AA000001000000000000001A /* AppDelegate.swift */,
 				AA000001000000000000002A /* CanvasView.swift */,
+				AA00000100000000000000F3 /* ReadCaptureWindow.swift */,
+				AA00000100000000000000F4 /* ReadNoteCoordinator.swift */,
 				AA0000010000000000000105 /* AnnotationBuilder.swift */,
 				AA0000010000000000000101 /* DrawingModel.swift */,
 				AA00000100000000000000D1 /* DrawingCursorView.swift */,
@@ -298,6 +304,8 @@
 			files = (
 				AA0000010000000000000060 /* AppDelegate.swift in Sources */,
 				AA0000010000000000000070 /* CanvasView.swift in Sources */,
+				AA00000100000000000000F1 /* ReadCaptureWindow.swift in Sources */,
+				AA00000100000000000000F2 /* ReadNoteCoordinator.swift in Sources */,
 				AA0000010000000000000115 /* AnnotationBuilder.swift in Sources */,
 				AA0000010000000000000111 /* DrawingModel.swift in Sources */,
 				AA00000100000000000000D0 /* DrawingCursorView.swift in Sources */,

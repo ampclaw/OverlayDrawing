@@ -21,64 +21,95 @@ enum TextRecognitionService {
         // regions and annotation matching still line up with the full capture.
         let workingImage = ImageUtilities.downscaled(image,
                                                      maxDimension: maximumRecognitionDimension)
+        var lines: [OCRLine] = []
+        var usedAccurate = false
+        var lastError: Error?
+
         do {
             // Notes are written in the background, so prefer Vision's accurate
             // engine and its language correction. This noticeably reduces the
             // garbled fragments that make a knowledge note hard to reuse.
-            var lines = try recognize(image: workingImage, level: .accurate)
-            var usedAccurate = !lines.isEmpty
+            lines = try recognize(image: workingImage, level: .accurate)
+            usedAccurate = !lines.isEmpty
+        } catch {
+            lastError = error
+        }
 
-            if lines.isEmpty {
-                // Accurate found nothing at all: try the faster engine once.
-                lines = try recognize(image: workingImage, level: .fast)
-                usedAccurate = false
-            } else {
-                let regions = mergedRegions(focusRegions)
-                for region in regions where !hasConfidentText(in: region, lines: lines) {
-                    guard let crop = crop(image: workingImage, normalizedRect: region),
-                          let cropLines = try? recognize(image: crop, level: .accurate) else { continue }
+        if lines.isEmpty {
+            // Accurate found nothing or failed (e.g. model asset issue on some systems):
+            // try accurate without language correction, then fast.
+            do {
+                let plain = try recognize(image: workingImage, level: .accurate, usesLanguageCorrection: false)
+                if !plain.isEmpty {
+                    lines = plain
                     usedAccurate = true
-                    let mapped = cropLines.map { line -> OCRLine in
-                        let box = line.boundingBox
-                        let fullBox = CGRect(
-                            x: region.minX + box.minX * region.width,
-                            y: region.minY + box.minY * region.height,
-                            width: box.width * region.width,
-                            height: box.height * region.height
-                        )
-                        return OCRLine(id: 0,
-                                       text: line.text,
-                                       confidence: line.confidence,
-                                       boundingBox: fullBox,
-                                       language: line.language)
+                    lastError = nil
+                }
+            } catch {
+                if lastError == nil { lastError = error }
+            }
+            if lines.isEmpty {
+                do {
+                    let fast = try recognize(image: workingImage, level: .fast)
+                    if !fast.isEmpty {
+                        lines = fast
+                        usedAccurate = false
+                        lastError = nil
                     }
-                    lines.removeAll { line in
-                        region.contains(CGPoint(x: line.boundingBox.midX,
-                                                y: line.boundingBox.midY))
-                    }
-                    lines.append(contentsOf: mapped)
+                } catch {
+                    if lastError == nil { lastError = error }
                 }
             }
-
-            let sorted = sortReadingOrder(lines)
-            let renumbered = sorted.enumerated().map { index, line in
-                OCRLine(id: index,
-                        text: line.text,
-                        confidence: line.confidence,
-                        boundingBox: line.boundingBox,
-                        language: line.language)
+        } else {
+            let regions = mergedRegions(focusRegions)
+            for region in regions where !hasConfidentText(in: region, lines: lines) {
+                guard let crop = crop(image: workingImage, normalizedRect: region),
+                      let cropLines = try? recognize(image: crop, level: .accurate) else { continue }
+                usedAccurate = true
+                let mapped = cropLines.map { line -> OCRLine in
+                    let box = line.boundingBox
+                    let fullBox = CGRect(
+                        x: region.minX + box.minX * region.width,
+                        y: region.minY + box.minY * region.height,
+                        width: box.width * region.width,
+                        height: box.height * region.height
+                    )
+                    return OCRLine(id: 0,
+                                   text: line.text,
+                                   confidence: line.confidence,
+                                   boundingBox: fullBox,
+                                   language: line.language)
+                }
+                lines.removeAll { line in
+                    region.contains(CGPoint(x: line.boundingBox.midX,
+                                            y: line.boundingBox.midY))
+                }
+                lines.append(contentsOf: mapped)
             }
-            let transcript = renumbered.map(\.text).joined(separator: "\n")
-            return OCRResult(lines: renumbered,
-                             dominantLanguage: dominantLanguage(for: transcript),
-                             usedAccurateFallback: usedAccurate,
-                             failureMessage: nil)
-        } catch {
+        }
+
+        if lines.isEmpty, let lastError {
+            let detail = (lastError as NSError).localizedDescription
+            let message = detail.isEmpty ? "Text recognition failed." : "Text recognition failed: \(detail)"
             return OCRResult(lines: [],
                              dominantLanguage: nil,
                              usedAccurateFallback: false,
-                             failureMessage: "Text recognition failed.")
+                             failureMessage: message)
         }
+
+        let sorted = sortReadingOrder(lines)
+        let renumbered = sorted.enumerated().map { index, line in
+            OCRLine(id: index,
+                    text: line.text,
+                    confidence: line.confidence,
+                    boundingBox: line.boundingBox,
+                    language: line.language)
+        }
+        let transcript = renumbered.map(\.text).joined(separator: "\n")
+        return OCRResult(lines: renumbered,
+                         dominantLanguage: dominantLanguage(for: transcript),
+                         usedAccurateFallback: usedAccurate,
+                         failureMessage: nil)
     }
 
     /// Loads Vision's text recognizer off the main thread so the first Save
@@ -119,11 +150,13 @@ enum TextRecognitionService {
     // MARK: - Vision
 
     private static func recognize(image: CGImage,
-                                  level: VNRequestTextRecognitionLevel) throws -> [OCRLine] {
+                                  level: VNRequestTextRecognitionLevel,
+                                  usesLanguageCorrection: Bool = true) throws -> [OCRLine] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = level
-        request.usesLanguageCorrection = true
+        request.usesLanguageCorrection = usesLanguageCorrection
         request.automaticallyDetectsLanguage = true
+        // Use default revision to avoid pinning to a broken revision; Vision picks best available.
 
         let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
         try handler.perform([request])

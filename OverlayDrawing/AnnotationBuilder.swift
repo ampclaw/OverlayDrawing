@@ -339,8 +339,9 @@ enum AnnotationBuilder {
         let b = srgb.blueComponent
 
         // Match AppKit's dynamic system colors first. Their sRGB values are not
-        // the pure primaries (systemRed is #FF4245), so a nearest-name lookup
-        // against pure RGB would otherwise miss or misclassify them.
+        // the pure primaries (systemRed is #FF4245 on older macOS versions and
+        // #FF383C on macOS 27), so a nearest-name lookup against pure RGB would
+        // otherwise miss or misclassify them.
         let systemColors: [(String, NSColor)] = [
             ("Red", .systemRed),
             ("Orange", .systemOrange),

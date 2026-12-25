@@ -1,17 +1,23 @@
 import AppKit
 
 /// Floating HUD toolbar — three rows plus window controls:
-///   Row 1: Draw toggle | Color | Size slider | 📝 | 💾 | ↩ | 🗑 | 🎙 | — | ✕
+///   Row 1: Present/Read/Write | Draw toggle | Color | Size | note/export | window controls
 ///   Row 2: Pen | Line | Rect | Circle | Arrow | Highlighter | note status
 ///   Row 3: Auto-fade checkbox | delay stepper + label | ⌥/⌃ hint | transcript status
 ///
 /// Minimize (—) collapses the panel to just its title bar.
 /// Close (✕)   quits the application; use menu bar → Hide Toolbar to hide it.
+enum WorkspaceMode: String {
+    case present
+    case read
+    case write
+}
+
 class ToolbarPanel: NSPanel {
 
     /// Centralized HUD width. The transcription controls need room without
     /// shrinking any existing button.
-    static let panelWidth: CGFloat = 560
+    static let panelWidth: CGFloat = 668
 
     weak var canvas: CanvasView?
     weak var overlay: OverlayWindow?
@@ -24,7 +30,12 @@ class ToolbarPanel: NSPanel {
     private var delayStepper: NSStepper!
     private var delayLabel: NSTextField!
     private var passThroughHintLabel: NSTextField!
-    private var noteButton: NSButton!
+    private var modeControl: NSSegmentedControl!
+    private(set) var mode: WorkspaceMode = .present
+    var currentMode: WorkspaceMode { mode }
+    private var saveNoteButton: NSButton!
+    private var exportButton: NSButton!
+    private var captureReadButton: NSButton!
     private var noteStatusPill: NSView!
     private var noteStatusLabel: NSTextField!
     private var noteStatusSpinner: NSProgressIndicator!
@@ -43,10 +54,11 @@ class ToolbarPanel: NSPanel {
     private var transcriptElapsed: TimeInterval = 0
     private var transcriptMissingSources: [TranscriptAudioSource] = []
     private var lastSavedTranscriptURL: URL?
+    private var readHintLabel: NSTextField!
 
     private var colorPanelObservers: [NSObjectProtocol] = []
 
-    /// Called when the compact note button is pressed.
+    /// Called when the Save Note button is pressed.
     var onSaveNote: (() -> Void)?
 
     /// Called when the user clicks the Open link beside a saved note.
@@ -58,10 +70,14 @@ class ToolbarPanel: NSPanel {
     /// Called when the user clicks the Open link beside a saved transcript.
     var onOpenTranscript: ((URL) -> Void)?
 
+    /// Called when the Read capture button is pressed.
+    var onCaptureForReading: (() -> Void)?
+
     /// Current hold-to-draw state, so pass-through changes can restore the
     /// correct label afterwards.
     private var holdStatus: OverlayHoldStatus = .off
     private var passThroughActive = false
+    private var controlDrawArmed = false
 
     /// The full content view — hidden when minimized.
     private var bodyView: NSView!
@@ -70,7 +86,7 @@ class ToolbarPanel: NSPanel {
     private var isMinimized = false
 
     /// Full height and collapsed height constants.
-    private let fullHeight: CGFloat   = 118
+    private let fullHeight: CGFloat   = 124
     private let titleBarHeight: CGFloat = 22   // approximate HUD title bar
 
     /// Saved frame origin when minimized, so we can restore exactly.
@@ -83,7 +99,7 @@ class ToolbarPanel: NSPanel {
         self.overlay = overlay
 
         super.init(
-            contentRect: NSRect(x: 60, y: 80, width: Self.panelWidth, height: 118),
+            contentRect: NSRect(x: 60, y: 80, width: Self.panelWidth, height: fullHeight),
             styleMask: [.titled, .nonactivatingPanel, .hudWindow, .utilityWindow],
             backing: .buffered,
             defer: false
@@ -106,28 +122,26 @@ class ToolbarPanel: NSPanel {
         let container = DragPassthroughView()
         container.frame = NSRect(x: 0, y: 0, width: Self.panelWidth, height: fullHeight)
 
-        // ── Window control buttons (top-right of content area) ────────────────
-        // Positioned at the right end of row 1, styled as small symbol buttons.
-        let r1: CGFloat = 86
+        let r1: CGFloat = 90
+        let r2: CGFloat = 52
+        let r3: CGFloat = 12
 
-        let minimizeBtn = makeSymbolButton("minus", action: #selector(toggleMinimize),
-                                           tooltip: "Minimize toolbar")
-        minimizeBtn.frame = NSRect(x: 502, y: r1 + 1, width: 24, height: 24)
-        container.addSubview(minimizeBtn)
+        // ── Row 1: mode | draw | color/size | capture actions | window controls
+        modeControl = NSSegmentedControl(labels: ["Present", "Read", "Write"], trackingMode: .selectOne, target: self, action: #selector(modeChanged))
+        modeControl.selectedSegment = 0
+        modeControl.controlSize = .small
+        modeControl.frame = NSRect(x: 8, y: r1, width: 174, height: 24)
+        modeControl.toolTip = "Present: live overlay. Read: select screen text. Write: draw on a trackpad-mapped canvas; hold Option to free the mouse while its header and resize grip stay draggable, or press Escape to toggle confinement without closing it."
+        modeControl.setAccessibilityLabel("Workspace mode")
+        container.addSubview(modeControl)
 
-        let closeBtn = makeSymbolButton("xmark", action: #selector(quitApp),
-                                        tooltip: "Quit Overlay Drawing")
-        closeBtn.frame = NSRect(x: 532, y: r1 + 1, width: 24, height: 24)
-        container.addSubview(closeBtn)
-
-        // ── Row 1: Draw toggle | Color | Size | Save | Undo | Clear ───────────
         drawToggleButton = makeButton("Draw: OFF", action: #selector(toggleDraw))
-        drawToggleButton.frame = NSRect(x: 8, y: r1, width: 100, height: 26)
+        drawToggleButton.frame = NSRect(x: 188, y: r1 - 1, width: 88, height: 26)
         drawToggleButton.font = .systemFont(ofSize: 12)
-        drawToggleButton.toolTip = "Turn on drawing. Quick clicks and scrolling still reach the app underneath; press and drag to draw."
+        drawToggleButton.toolTip = "Turn on drawing. Quick clicks and scrolling still reach the app underneath; drag or hold ⌃ to draw."
         container.addSubview(drawToggleButton)
 
-        colorWell = NSColorWell(frame: NSRect(x: 110, y: r1, width: 32, height: 26))
+        colorWell = NSColorWell(frame: NSRect(x: 282, y: r1 - 1, width: 32, height: 26))
         colorWell.color = .systemRed
         colorWell.target = self
         colorWell.action = #selector(colorChanged)
@@ -135,60 +149,58 @@ class ToolbarPanel: NSPanel {
         setupColorPanelVisibility()
 
         let szLbl = NSTextField(labelWithString: "Size")
-        szLbl.frame = NSRect(x: 148, y: r1 + 5, width: 30, height: 16)
+        szLbl.frame = NSRect(x: 320, y: r1 + 4, width: 30, height: 16)
         szLbl.textColor = .white
         szLbl.font = .systemFont(ofSize: 11)
         container.addSubview(szLbl)
 
         sizeSlider = NSSlider(value: 3, minValue: 1, maxValue: 20,
                               target: self, action: #selector(sizeChanged))
-        sizeSlider.frame = NSRect(x: 182, y: r1 + 3, width: 100, height: 20)
+        sizeSlider.frame = NSRect(x: 352, y: r1 + 2, width: 92, height: 20)
         container.addSubview(sizeSlider)
 
-        noteButton = makeButton("📝", action: #selector(saveNote))
-        noteButton.toolTip = "Save Note (⌘⇧S)"
-        noteButton.frame = NSRect(x: 288, y: r1, width: 36, height: 26)
-        container.addSubview(noteButton)
+        saveNoteButton = makeSymbolButton("doc.text", action: #selector(saveNote), tooltip: "Save Markdown note (⌘⇧S). Copies note path for terminal/Claude.")
+        saveNoteButton.frame = NSRect(x: 454, y: r1 - 1, width: 30, height: 26)
+        container.addSubview(saveNoteButton)
 
-        let saveBtn = makeButton("💾", action: #selector(exportDrawing))
-        saveBtn.toolTip = "Save Drawing to Desktop"
-        saveBtn.frame = NSRect(x: 326, y: r1, width: 36, height: 26)
-        container.addSubview(saveBtn)
+        exportButton = makeSymbolButton("square.and.arrow.down", action: #selector(exportDrawing), tooltip: "Export drawing as PNG to Desktop")
+        exportButton.frame = NSRect(x: 488, y: r1 - 1, width: 30, height: 26)
+        container.addSubview(exportButton)
 
-        let undoBtn = makeButton("↩", action: #selector(undoStroke))
-        undoBtn.toolTip = "Undo last stroke (⌘Z)"
-        undoBtn.frame = NSRect(x: 364, y: r1, width: 36, height: 26)
+        captureReadButton = makeSymbolButton("text.viewfinder", action: #selector(captureForReading), tooltip: "Capture screen for reading (pin screenshot, OCR, annotate)")
+        captureReadButton.frame = NSRect(x: 526, y: r1 - 1, width: 30, height: 26)
+        container.addSubview(captureReadButton)
+
+        let undoBtn = makeSymbolButton("arrow.uturn.backward", action: #selector(undoStroke), tooltip: "Undo last stroke (⌘Z)")
+        undoBtn.frame = NSRect(x: 560, y: r1 - 1, width: 24, height: 26)
         container.addSubview(undoBtn)
 
-        let clearBtn = makeButton("🗑", action: #selector(clearAll))
-        clearBtn.toolTip = "Clear all strokes"
-        clearBtn.frame = NSRect(x: 402, y: r1, width: 36, height: 26)
+        let clearBtn = makeSymbolButton("trash", action: #selector(clearAll), tooltip: "Clear all strokes")
+        clearBtn.frame = NSRect(x: 588, y: r1 - 1, width: 24, height: 26)
         container.addSubview(clearBtn)
 
-        transcribeButton = makeButton("🎙", action: #selector(toggleTranscription))
-        transcribeButton.toolTip = "Start transcription (⌃⌥⌘T)"
-        transcribeButton.frame = NSRect(x: 444, y: r1, width: 36, height: 26)
-        container.addSubview(transcribeButton)
+        let minimizeBtn = makeSymbolButton("minus", action: #selector(toggleMinimize), tooltip: "Minimize toolbar")
+        minimizeBtn.frame = NSRect(x: 616, y: r1, width: 20, height: 24)
+        container.addSubview(minimizeBtn)
 
-        // ── Row 2: Tool buttons ───────────────────────────────────────────────
-        let r2: CGFloat = 46
-        let tools: [(DrawingTool, String, String)] = [
-            (.pen,         "✏️", "Freehand Pen"),
-            (.line,        "╱",  "Straight Line"),
-            (.rectangle,   "▭",  "Rectangle"),
-            (.circle,      "◯",  "Circle / Ellipse"),
-            (.arrow,       "→",  "Arrow"),
-            (.highlighter, "🖍", "Highlighter"),
+        let closeBtn = makeSymbolButton("xmark", action: #selector(closeToolbar), tooltip: "Hide toolbar (app stays in menu bar)")
+        closeBtn.frame = NSRect(x: 640, y: r1, width: 20, height: 24)
+        container.addSubview(closeBtn)
+
+        // ── Row 2: Tool buttons + note status ───────────────────────────────
+        let tools: [(DrawingTool, String, String, String)] = [
+            (.pen,         "pencil",        "✏", "Freehand Pen (1)"),
+            (.line,        "line.diagonal", "╱", "Straight Line (2)"),
+            (.rectangle,   "rectangle",     "▭", "Rectangle (3)"),
+            (.circle,      "circle",        "◯", "Circle / Ellipse (4)"),
+            (.arrow,       "arrow.up.right","↗", "Arrow (5)"),
+            (.highlighter, "highlighter",   "H", "Highlighter (6)"),
         ]
         let btnW: CGFloat = 52
         var x: CGFloat = 8
-        for (tool, label, tip) in tools {
-            let btn = makeButton(label, action: #selector(toolSelected(_:)))
-            btn.setButtonType(.toggle)
+        for (tool, symbol, fallback, tip) in tools {
+            let btn = makeToolButton(symbol: symbol, fallback: fallback, tooltip: tip)
             btn.tag = toolTag(tool)
-            btn.toolTip = tip
-            btn.wantsLayer = true
-            btn.layer?.cornerRadius = 6
             btn.frame = NSRect(x: x, y: r2, width: btnW, height: 30)
             container.addSubview(btn)
             toolButtons[tool] = btn
@@ -197,12 +209,11 @@ class ToolbarPanel: NSPanel {
 
         buildNoteStatusPill(in: container, rowY: r2)
 
-        // ── Row 3: Auto-fade | delay | ⌥/⌃ hint ──────────────────────────────
-        let r3: CGFloat = 10
+        // ── Row 3: mode-specific controls + hint ────────────────────────────
         fadeToggleButton = NSButton(checkboxWithTitle: "Auto-fade",
                                     target: self,
                                     action: #selector(toggleFade))
-        fadeToggleButton.frame = NSRect(x: 8, y: r3 + 2, width: 96, height: 20)
+        fadeToggleButton.frame = NSRect(x: 8, y: r3 + 2, width: 84, height: 20)
         fadeToggleButton.contentTintColor = .white
         fadeToggleButton.state = .off
         container.addSubview(fadeToggleButton)
@@ -215,24 +226,34 @@ class ToolbarPanel: NSPanel {
         delayStepper.valueWraps = false
         delayStepper.target = self
         delayStepper.action = #selector(delayChanged)
-        delayStepper.frame = NSRect(x: 108, y: r3, width: 19, height: 22)
+        delayStepper.frame = NSRect(x: 96, y: r3, width: 19, height: 22)
         container.addSubview(delayStepper)
 
         delayLabel = NSTextField(labelWithString: delayText())
-        delayLabel.frame = NSRect(x: 130, y: r3 + 3, width: 88, height: 16)
+        delayLabel.frame = NSRect(x: 118, y: r3 + 3, width: 72, height: 16)
         delayLabel.textColor = .secondaryLabelColor
         delayLabel.font = .systemFont(ofSize: 11)
         container.addSubview(delayLabel)
 
-        // Persistent reminder for the ⌥/⌃ escape hatch, beside the fade delay.
-        // The draw button tooltip repeats it, but a visible label is easier to
-        // discover.
-        passThroughHintLabel = NSTextField(labelWithString: "Hold ⌥/⌃: restore mouse")
-        passThroughHintLabel.frame = NSRect(x: 226, y: r3 + 3, width: 130, height: 16)
+        transcribeButton = makeButton("Record", action: #selector(toggleTranscription))
+        transcribeButton.frame = NSRect(x: 198, y: r3 - 1, width: 66, height: 24)
+        transcribeButton.font = .systemFont(ofSize: 11, weight: .medium)
+        transcribeButton.toolTip = "Start/stop transcription (⌃⌥⌘T)"
+        container.addSubview(transcribeButton)
+
+        passThroughHintLabel = NSTextField(labelWithString: "⌥ mouse  ·  hold ⌃ to draw")
+        passThroughHintLabel.frame = NSRect(x: 272, y: r3 + 3, width: 150, height: 16)
         passThroughHintLabel.textColor = .secondaryLabelColor
         passThroughHintLabel.font = .systemFont(ofSize: 10)
-        passThroughHintLabel.toolTip = "Hold Option (⌥) or Control (⌃) to send clicks and scrolling to the app underneath."
+        passThroughHintLabel.toolTip = "Hold Option (⌥) to click/scroll underneath. Hold Control (⌃) and move the mouse to draw without holding the mouse button."
         container.addSubview(passThroughHintLabel)
+
+        readHintLabel = NSTextField(labelWithString: "Read: draw a rectangle over text → Speak / Translate / Ask")
+        readHintLabel.frame = NSRect(x: 8, y: r3 + 3, width: 320, height: 16)
+        readHintLabel.textColor = .secondaryLabelColor
+        readHintLabel.font = .systemFont(ofSize: 10)
+        readHintLabel.isHidden = true
+        container.addSubview(readHintLabel)
 
         buildTranscriptStatusPill(in: container, rowY: r3)
 
@@ -241,6 +262,7 @@ class ToolbarPanel: NSPanel {
         selectTool(.pen)
         updateFadeControls()
         refreshDrawButton()
+        applyModeUI()
 
         // Save the initial full frame so showToolbar always has a valid reference
         savedFullFrame = NSRect(x: 60, y: 80, width: Self.panelWidth, height: fullHeight)
@@ -305,9 +327,9 @@ class ToolbarPanel: NSPanel {
     /// the third row so a note save and a recording can report progress at the
     /// same time without either clearing the other.
     private func buildTranscriptStatusPill(in container: NSView, rowY: CGFloat) {
-        let pill = StatusPassthroughView(frame: NSRect(x: 358,
+        let pill = StatusPassthroughView(frame: NSRect(x: 430,
                                                        y: rowY,
-                                                       width: 194,
+                                                       width: 176,
                                                        height: 24))
         pill.wantsLayer = true
         pill.layer?.cornerRadius = 6
@@ -324,7 +346,7 @@ class ToolbarPanel: NSPanel {
         pill.addSubview(spinner)
 
         let label = NSTextField(labelWithString: "")
-        label.frame = NSRect(x: 22, y: 2, width: 134, height: 20)
+        label.frame = NSRect(x: 22, y: 2, width: 116, height: 20)
         label.font = .systemFont(ofSize: 10.5, weight: .medium)
         label.textColor = NSColor.white.withAlphaComponent(0.92)
         label.lineBreakMode = .byTruncatingTail
@@ -334,7 +356,7 @@ class ToolbarPanel: NSPanel {
                             action: #selector(openSavedTranscript))
         open.isBordered = false
         open.setButtonType(.momentaryChange)
-        open.frame = NSRect(x: 158, y: 3, width: 32, height: 18)
+        open.frame = NSRect(x: 140, y: 3, width: 32, height: 18)
         open.toolTip = "Open the saved transcript"
         open.attributedTitle = NSAttributedString(
             string: "Open",
@@ -362,6 +384,7 @@ class ToolbarPanel: NSPanel {
         b.bezelStyle = .rounded
         b.target = self
         b.action = action
+        b.setAccessibilityLabel(title)
         return b
     }
 
@@ -373,6 +396,32 @@ class ToolbarPanel: NSPanel {
         panel.hidesOnDeactivate = false
     }
 
+    /// Toggleable drawing-tool button using SF Symbols, with a text fallback
+    /// for macOS versions that lack a particular symbol.
+    private func makeToolButton(symbol: String, fallback: String,
+                                tooltip: String) -> NSButton {
+        let b = NSButton()
+        b.bezelStyle = .rounded
+        b.setButtonType(.toggle)
+        b.target = self
+        b.action = #selector(toolSelected(_:))
+        b.toolTip = tooltip
+        b.setAccessibilityLabel(tooltip)
+        if let img = NSImage(systemSymbolName: symbol,
+                             accessibilityDescription: tooltip) {
+            let cfg = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
+            b.image = img.withSymbolConfiguration(cfg)
+            b.imagePosition = .imageOnly
+        } else {
+            b.title = fallback
+            b.font = .systemFont(ofSize: 14, weight: .medium)
+        }
+        b.wantsLayer = true
+        b.layer?.cornerRadius = 6
+        b.contentTintColor = .white
+        return b
+    }
+
     /// Small SF Symbol button for window controls.
     private func makeSymbolButton(_ symbolName: String, action: Selector,
                                    tooltip: String) -> NSButton {
@@ -382,16 +431,17 @@ class ToolbarPanel: NSPanel {
         b.target = self
         b.action = action
         b.toolTip = tooltip
+        b.setAccessibilityLabel(tooltip)
         if let img = NSImage(systemSymbolName: symbolName,
                              accessibilityDescription: tooltip) {
             let cfg = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
             b.image = img.withSymbolConfiguration(cfg)
+            b.imagePosition = .imageOnly
         } else {
-            // Fallback for older macOS
             b.title = symbolName == "minus" ? "−" : "✕"
             b.font = .systemFont(ofSize: 11)
         }
-        b.contentTintColor = NSColor.white.withAlphaComponent(0.7)
+        b.contentTintColor = NSColor.white.withAlphaComponent(0.8)
         return b
     }
 
@@ -438,14 +488,14 @@ class ToolbarPanel: NSPanel {
     }
 
     /// Hides the panel entirely without quitting. Restored via "Show Toolbar"
-    /// in the menu. The menu bar owns this action now that ✕ quits.
+    /// in the menu bar or by reopening.
     @objc func hideToolbar() {
         orderOut(nil)
     }
 
-    /// The close (✕) control quits the app, matching standard window behavior.
-    @objc func quitApp() {
-        NSApp.terminate(nil)
+    /// The close (✕) control hides the HUD. Quit remains in the menu bar.
+    @objc func closeToolbar() {
+        hideToolbar()
     }
 
     /// Shows the panel (called from AppDelegate menu action).
@@ -520,9 +570,83 @@ class ToolbarPanel: NSPanel {
 
     @objc private func toggleDraw() {
         let willDraw = !(overlay?.isDrawingEnabled ?? false)
-        // OverlayWindow notifies AppDelegate, which updates both the status item
-        // and this panel, so there is a single source of truth.
         overlay?.setDrawingMode(willDraw)
+    }
+
+    @objc private func modeChanged() {
+        let selected: WorkspaceMode
+        switch modeControl.selectedSegment {
+        case 1: selected = .read
+        case 2: selected = .write
+        default: selected = .present
+        }
+        selectMode(selected)
+    }
+
+    func selectMode(_ selected: WorkspaceMode) {
+        mode = selected
+        modeControl.selectedSegment = selected == .present ? 0 : selected == .read ? 1 : 2
+        updatePointerPolicy()
+        if selected == .write {
+            selectTool(.pen)
+            overlay?.setWriteModeEnabled(true)
+        } else {
+            if overlay?.isWriteModeEnabled == true {
+                overlay?.setWriteModeEnabled(false)
+            }
+            if selected == .read {
+                selectTool(.rectangle)
+            }
+        }
+        applyModeUI()
+    }
+
+    @objc private func captureForReading() {
+        onCaptureForReading?()
+    }
+
+    private func applyModeUI() {
+        let present = (mode == .present)
+        let read = (mode == .read)
+        let write = (mode == .write)
+        updatePointerPolicy()
+        drawToggleButton.isHidden = write
+        fadeToggleButton.isHidden = !present
+        delayStepper.isHidden = !present
+        delayLabel.isHidden = !present
+        transcribeButton.isHidden = !present
+        transcriptStatusPill.isHidden = !present || currentTranscriptState == .idle
+
+        readHintLabel.isHidden = !read
+        passThroughHintLabel.isHidden = read
+        captureReadButton.isHidden = write
+        captureReadButton.contentTintColor = read ? .systemBlue : nil
+        if read {
+            noteStatusPill.isHidden = false
+            if currentNoteStage == .idle {
+                noteStatusLabel.stringValue = "Draw a rectangle over text to Speak / Translate / Ask"
+                noteStatusSpinner.isHidden = true
+                noteStatusSpinner.stopAnimation(nil)
+                noteStatusOpenButton.isHidden = lastSavedNoteURL == nil
+            }
+        } else if write && currentNoteStage == .idle {
+            noteStatusPill.isHidden = true
+        } else if currentNoteStage == .idle {
+            noteStatusPill.isHidden = true
+        }
+        refreshHintLabel()
+    }
+
+    private func updatePointerPolicy() {
+        ignoresMouseEvents = mode == .write && !passThroughActive
+    }
+
+    func flashReadMessage(_ message: String) {
+        noteStatusPill.isHidden = false
+        noteStatusSpinner.isHidden = true
+        noteStatusSpinner.stopAnimation(nil)
+        noteStatusOpenButton.isHidden = true
+        noteStatusLabel.stringValue = message
     }
 
     func updateDrawingState(_ isDrawing: Bool) {
@@ -537,9 +661,34 @@ class ToolbarPanel: NSPanel {
 
     func updatePassThroughState(_ isPassThrough: Bool) {
         passThroughActive = isPassThrough
-        passThroughHintLabel.stringValue = isPassThrough ? "Mouse restored" : "Hold ⌥/⌃: restore mouse"
-        passThroughHintLabel.textColor = isPassThrough ? .systemOrange : .secondaryLabelColor
+        updatePointerPolicy()
+        refreshHintLabel()
         refreshDrawButton()
+    }
+
+    func updateControlDrawState(_ enabled: Bool) {
+        controlDrawArmed = enabled
+        refreshHintLabel()
+        refreshDrawButton()
+    }
+
+    private func refreshHintLabel() {
+        if mode == .write, passThroughActive {
+            passThroughHintLabel.stringValue = "Mouse free · Esc locks"
+            passThroughHintLabel.textColor = .systemOrange
+        } else if mode == .write {
+            passThroughHintLabel.stringValue = "Esc frees · hold ⌥ to move"
+            passThroughHintLabel.textColor = .secondaryLabelColor
+        } else if passThroughActive {
+            passThroughHintLabel.stringValue = "Mouse restored (⌥)"
+            passThroughHintLabel.textColor = .systemOrange
+        } else if controlDrawArmed {
+            passThroughHintLabel.stringValue = "Ctrl-draw ON (hold ⌃)"
+            passThroughHintLabel.textColor = .systemGreen
+        } else {
+            passThroughHintLabel.stringValue = "⌥ mouse  ·  hold ⌃ to draw"
+            passThroughHintLabel.textColor = .secondaryLabelColor
+        }
     }
 
     private func refreshDrawButton() {
@@ -548,7 +697,14 @@ class ToolbarPanel: NSPanel {
         if passThroughActive, holdStatus != .off {
             button.title = "⌥ Mouse on"
             button.contentTintColor = .systemOrange
-            button.toolTip = "Clicks and scrolling reach the app underneath. Release ⌥/⌃ to resume drawing."
+            button.toolTip = "Clicks and scrolling reach the app underneath. Release ⌥ to resume drawing."
+            return
+        }
+
+        if controlDrawArmed, holdStatus != .off {
+            button.title = "Draw: CTRL"
+            button.contentTintColor = .systemGreen
+            button.toolTip = "Hold ⌃ and move the mouse to draw (no mouse button needed). Release ⌃ to stop."
             return
         }
 
@@ -556,7 +712,7 @@ class ToolbarPanel: NSPanel {
         case .off:
             button.title = "Draw: OFF"
             button.contentTintColor = nil
-            button.toolTip = "Turn on drawing. Quick clicks and scrolling still reach the app underneath; press and drag to draw."
+            button.toolTip = "Turn on drawing. Clicks pass through; drag to draw, or hold ⌃ and move mouse to draw."
 
         case .idle:
             button.title = "Draw: ON ✓"
@@ -604,12 +760,11 @@ class ToolbarPanel: NSPanel {
         delayLabel.stringValue = delayText()
     }
 
-    /// Disables the note control while an export runs so two saves cannot
-    /// overlap. The menu and shortcut also guard against this in the coordinator.
+    /// Disables the note control while an export runs so two saves cannot overlap.
     func setNoteExporting(_ exporting: Bool) {
-        noteButton?.isEnabled = !exporting
-        noteButton?.title = exporting ? "⏳" : "📝"
-        noteButton?.toolTip = exporting ? "Saving note…" : "Save Note (⌘⇧S)"
+        saveNoteButton?.isEnabled = !exporting
+        saveNoteButton?.contentTintColor = exporting ? .systemOrange : nil
+        saveNoteButton?.toolTip = exporting ? "Saving note…" : "Save Markdown note (⌘⇧S). Copies note path for terminal/Claude."
     }
 
     /// Mirrors the note pipeline into the status pill beside the tool row, so

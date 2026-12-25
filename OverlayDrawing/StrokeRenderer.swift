@@ -28,12 +28,27 @@ enum StrokeRenderer {
         case .pen(let points):
             guard !points.isEmpty else { return }
             if points.count == 1 {
-                let radius = max(stroke.lineWidth / 2, 1.5)
+                let width = stroke.pressureSamples?.first.map {
+                    Stroke.pressureAdjustedLineWidth(baseWidth: stroke.lineWidth,
+                                                     pressure: $0)
+                } ?? stroke.lineWidth
+                let radius = max(width / 2, 1.5)
                 ctx.fillEllipse(in: CGRect(x: points[0].x - radius,
                                            y: points[0].y - radius,
                                            width: radius * 2,
                                            height: radius * 2))
+            } else if let pressureSamples = stroke.pressureSamples,
+                      pressureSamples.count == points.count {
+                for index in 1 ..< points.count {
+                    let pressure = (pressureSamples[index - 1] + pressureSamples[index]) / 2
+                    ctx.setLineWidth(Stroke.pressureAdjustedLineWidth(baseWidth: stroke.lineWidth,
+                                                                       pressure: pressure))
+                    ctx.move(to: points[index - 1])
+                    ctx.addLine(to: points[index])
+                    ctx.strokePath()
+                }
             } else {
+                ctx.setLineWidth(stroke.lineWidth)
                 ctx.addPath(smoothPath(from: points))
                 ctx.strokePath()
             }

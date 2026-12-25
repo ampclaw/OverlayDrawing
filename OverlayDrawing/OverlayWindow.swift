@@ -10,6 +10,53 @@ enum OverlayHoldStatus: Equatable {
     case unavailable(reason: String)
 }
 
+private final class CanvasHandleView: NSView {
+    var onDrag: ((CGPoint) -> Void)?
+    private var lastMouseLocation: CGPoint?
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        lastMouseLocation = NSEvent.mouseLocation
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let current = NSEvent.mouseLocation
+        if let lastMouseLocation {
+            onDrag?(CGPoint(x: current.x - lastMouseLocation.x,
+                            y: current.y - lastMouseLocation.y))
+        }
+        lastMouseLocation = current
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        lastMouseLocation = nil
+    }
+}
+
+private final class CanvasHandleWindow: NSPanel {
+    let handleView = CanvasHandleView(frame: .zero)
+
+    init() {
+        super.init(contentRect: .zero,
+                   styleMask: [.borderless, .nonactivatingPanel],
+                   backing: .buffered,
+                   defer: false)
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)) + 1)
+        backgroundColor = .clear
+        isOpaque = false
+        hasShadow = false
+        ignoresMouseEvents = true
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        handleView.autoresizingMask = [.width, .height]
+        contentView = handleView
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var canBecomeKey: Bool { false }
+}
+
 /// A borderless, transparent NSPanel that floats above all other windows.
 ///
 /// Draw ON is click-through. While a session event tap is available, pressing
@@ -28,12 +75,16 @@ class OverlayWindow: NSPanel {
     /// True when Draw ON is using direct mouse capture because hold-to-draw
     /// monitoring is unavailable.
     private(set) var isDirectFallback = false
+    /// True when Write mode maps trackpad and mouse input to the canvas.
+    private(set) var isWriteModeEnabled = false
 
     /// Current hold gesture state, mirrored to the toolbar.
     private(set) var holdStatus: OverlayHoldStatus = .off
+    /// While true, holding Control draws without holding the mouse button.
+    private(set) var controlDrawArmed = false
+    var onControlDrawChanged: ((Bool) -> Void)?
 
-    /// Called whenever the effective pass-through state changes so the toolbar
-    /// can update its cursor / label.
+    /// Called when mouse access changes through pass-through or Write-mode unlocking.
     var onPassThroughChanged: ((_ isPassThrough: Bool) -> Void)?
 
     /// Called whenever hold-to-draw availability or gesture phase changes.
@@ -41,15 +92,18 @@ class OverlayWindow: NSPanel {
 
     /// Called whenever Draw ON/OFF changes, regardless of which control did it.
     var onDrawingModeChanged: ((_ enabled: Bool) -> Void)?
-
     private(set) var canvasView: CanvasView!
     private(set) var cursorView: DrawingCursorView!
     private var holdController: HoldToDrawController!
+    private var canvasMoveHandleWindow: CanvasHandleWindow!
+    private var canvasResizeHandleWindow: CanvasHandleWindow!
 
     private var flagsMonitor: Any?
     private var localFlagsMonitor: Any?
     private var modifierPollTimer: Timer?
     private var modifierOverrideActive = false
+    private var writePointerUnlockedByEscape = false
+    private var savedTabletCanvasRect: CGRect?
 
     init() {
         let screen = Self.screenForCursor()
@@ -72,6 +126,7 @@ class OverlayWindow: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
         let canvas = CanvasView(frame: NSRect(origin: .zero, size: screen.size))
+        canvas.autoresizingMask = [.width, .height]
         let cursor = DrawingCursorView(frame: canvas.bounds)
         cursor.autoresizingMask = [.width, .height]
         cursor.canvas = canvas
@@ -86,6 +141,17 @@ class OverlayWindow: NSPanel {
                                               canvas: canvas,
                                               cursorView: cursor)
         holdController.delegate = self
+        canvasMoveHandleWindow = CanvasHandleWindow()
+        canvasResizeHandleWindow = CanvasHandleWindow()
+        canvasMoveHandleWindow.handleView.onDrag = { [weak self] delta in
+            self?.canvasView.moveTabletCanvasByHandle(by: delta)
+        }
+        canvasResizeHandleWindow.handleView.onDrag = { [weak self] delta in
+            self?.canvasView.resizeTabletCanvasByHandle(by: delta)
+        }
+        canvas.onTabletCanvasRectChanged = { [weak self] _ in
+            self?.updateWriteCanvasHandleWindows()
+        }
 
         setupModifierMonitors()
     }
@@ -151,6 +217,9 @@ class OverlayWindow: NSPanel {
             applyModifierStateFromSystem()
             onDrawingModeChanged?(true)
         } else {
+            if isWriteModeEnabled {
+                setWriteModeEnabled(false)
+            }
             isDrawingEnabled = false
             holdController.deactivate()
             finishDirectStrokeIfNeeded()
@@ -158,6 +227,10 @@ class OverlayWindow: NSPanel {
             ignoresMouseEvents = true
             stopModifierPolling()
             modifierOverrideActive = false
+            if controlDrawArmed {
+                controlDrawArmed = false
+                onControlDrawChanged?(false)
+            }
             onPassThroughChanged?(false)
             publishStatus(.off)
             onDrawingModeChanged?(false)
@@ -169,6 +242,138 @@ class OverlayWindow: NSPanel {
     func retryHoldActivationIfNeeded() {
         guard isDrawingEnabled else { return }
         holdController.retryIfNeeded()
+    }
+
+    func setControlDrawArmed(_ armed: Bool) {
+        guard isDrawingEnabled, !isWriteModeEnabled else {
+            if controlDrawArmed {
+                controlDrawArmed = false
+                holdController.setControlDrawArmed(false)
+                onControlDrawChanged?(false)
+            }
+            return
+        }
+        guard controlDrawArmed != armed else { return }
+        controlDrawArmed = armed
+        holdController.setControlDrawArmed(armed)
+        onControlDrawChanged?(armed)
+    }
+
+    func setWriteModeEnabled(_ enabled: Bool) {
+        guard enabled != isWriteModeEnabled else { return }
+        if enabled {
+            if !isDrawingEnabled {
+                setDrawingMode(true)
+            }
+            guard isDrawingEnabled else { return }
+            holdController.deactivate()
+            if controlDrawArmed {
+                controlDrawArmed = false
+                onControlDrawChanged?(false)
+            }
+            isDirectFallback = false
+            writePointerUnlockedByEscape = false
+            isWriteModeEnabled = true
+            canvasView.isWriteModeEnabled = true
+            enterTabletCanvasSurface()
+            let pointerUnlocked = modifierOverrideActive || writePointerUnlockedByEscape
+            if pointerUnlocked {
+                canvasView.finishMouseInteractionForUnlock()
+            } else {
+                makeKeyAndOrderFront(nil)
+            }
+            canvasView.isPointerConfinementEnabled = !pointerUnlocked
+            acceptsMouseMovedEvents = true
+            ignoresMouseEvents = pointerUnlocked
+            makeKeyAndOrderFront(nil)
+            if !pointerUnlocked {
+                canvasView.confineMousePointerToCanvas()
+            }
+            updateWriteCanvasHandleWindows()
+            onPassThroughChanged?(pointerUnlocked)
+        } else {
+            canvasView.isWriteModeEnabled = false
+            canvasView.isPointerConfinementEnabled = false
+            isWriteModeEnabled = false
+            writePointerUnlockedByEscape = false
+            acceptsMouseMovedEvents = false
+            leaveTabletCanvasSurface()
+            if isDrawingEnabled {
+                switch holdController.activate() {
+                case .holdToDraw:
+                    isDirectFallback = false
+                    holdController.setPassThrough(modifierOverrideActive)
+                    ignoresMouseEvents = true
+                    publishStatus(.idle)
+                case .directFallback(let reason):
+                    enterDirectFallback(reason: reason)
+                }
+            } else {
+                ignoresMouseEvents = true
+            }
+            onPassThroughChanged?(modifierOverrideActive)
+            updateWriteCanvasHandleWindows()
+            resignKey()
+        }
+    }
+
+    func toggleWritePointerConfinement() {
+        guard isWriteModeEnabled else { return }
+        writePointerUnlockedByEscape = !(modifierOverrideActive || writePointerUnlockedByEscape)
+        let pointerUnlocked = modifierOverrideActive || writePointerUnlockedByEscape
+        if pointerUnlocked {
+            canvasView.finishMouseInteractionForUnlock()
+        }
+        canvasView.isPointerConfinementEnabled = !pointerUnlocked
+        ignoresMouseEvents = pointerUnlocked
+        if !pointerUnlocked {
+            canvasView.confineMousePointerToCanvas()
+        }
+        updateWriteCanvasHandleWindows()
+        onPassThroughChanged?(pointerUnlocked)
+    }
+
+    private var isWritePointerUnlocked: Bool {
+        modifierOverrideActive || writePointerUnlockedByEscape
+    }
+
+    private func updateWriteCanvasHandleWindows() {
+        guard isWriteModeEnabled, isWritePointerUnlocked,
+              let headerRect = canvasView.tabletCanvasHeaderRect,
+              let resizeRect = canvasView.tabletCanvasResizeHandleRect else {
+            canvasMoveHandleWindow.orderOut(nil)
+            canvasResizeHandleWindow.orderOut(nil)
+            return
+        }
+
+        canvasMoveHandleWindow.setFrame(convertToScreen(headerRect), display: true)
+        canvasResizeHandleWindow.setFrame(convertToScreen(resizeRect), display: true)
+        canvasMoveHandleWindow.ignoresMouseEvents = false
+        canvasResizeHandleWindow.ignoresMouseEvents = false
+        canvasMoveHandleWindow.orderFrontRegardless()
+        canvasResizeHandleWindow.orderFrontRegardless()
+    }
+
+    private func enterTabletCanvasSurface() {
+        let bounds = canvasView.bounds
+        let maximumSize = CGSize(width: min(980, bounds.width * 0.82),
+                                 height: min(700, bounds.height * 0.82))
+        let size = TrackpadCoordinateMapper.canvasSize(
+            aspectRatio: TrackpadCoordinateMapper.fallbackAspectRatio,
+            maximumSize: maximumSize
+        )
+        let target = savedTabletCanvasRect ?? CGRect(
+            x: bounds.midX - size.width / 2,
+            y: bounds.midY - size.height / 2,
+            width: size.width,
+            height: size.height
+        )
+        canvasView.tabletCanvasRect = target
+    }
+
+    private func leaveTabletCanvasSurface() {
+        savedTabletCanvasRect = canvasView.tabletCanvasRect
+        canvasView.tabletCanvasRect = nil
     }
 
     /// Restores taps, timers, monitors, and the system pointer before quitting.
@@ -246,10 +451,18 @@ class OverlayWindow: NSPanel {
     }
 
     private func applyModifierStateFromSystem() {
-        let held = !NSEvent.modifierFlags
-            .intersection([.option, .control])
-            .isEmpty
-        handleModifierOverride(held: held)
+        let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        // Option temporarily releases mouse confinement.
+        let optionHeld = flags.contains(.option)
+        handleModifierOverride(held: optionHeld)
+
+        // Hold Control (alone, no Option/Command/Shift) to draw without holding mouse.
+        let controlOnly = flags.contains(.control)
+            && !flags.contains(.option)
+            && !flags.contains(.command)
+            && !flags.contains(.shift)
+        setControlDrawArmed(controlOnly && isDrawingEnabled
+                            && !isWriteModeEnabled && !modifierOverrideActive)
     }
 
     private func pollModifiers() {
@@ -261,7 +474,21 @@ class OverlayWindow: NSPanel {
         guard held != modifierOverrideActive else { return }
         modifierOverrideActive = held
 
-        if isDirectFallback {
+        if isWriteModeEnabled {
+            let pointerUnlocked = held || writePointerUnlockedByEscape
+            if pointerUnlocked {
+                canvasView.finishMouseInteractionForUnlock()
+            } else {
+                makeKeyAndOrderFront(nil)
+            }
+            canvasView.isPointerConfinementEnabled = !pointerUnlocked
+            ignoresMouseEvents = pointerUnlocked
+            if !pointerUnlocked {
+                canvasView.confineMousePointerToCanvas()
+            }
+            updateWriteCanvasHandleWindows()
+            onPassThroughChanged?(pointerUnlocked)
+        } else if isDirectFallback {
             if held {
                 // A direct stroke cannot continue once the overlay lets events
                 // through, so commit it now.
@@ -269,12 +496,12 @@ class OverlayWindow: NSPanel {
                 cursorView.endDrawing()
             }
             ignoresMouseEvents = held
+            onPassThroughChanged?(held)
         } else {
             holdController.setPassThrough(held)
             ignoresMouseEvents = true
+            onPassThroughChanged?(held)
         }
-
-        onPassThroughChanged?(held)
     }
 
     // MARK: - Layout

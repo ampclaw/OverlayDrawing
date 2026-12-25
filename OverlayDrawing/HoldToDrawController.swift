@@ -103,10 +103,14 @@ final class HoldToDrawController {
     private var lastPoint: CGPoint = .zero
     private var drawingStartedAt: TimeInterval = 0
 
-    /// Set while ⌥/⌃ is held (the user asked for immediate pass-through).
+    /// Set while ⌥ is held (the user asked for immediate pass-through).
     private var passThroughOverride = false
     /// Set while a gesture that was already delivered to the app must stay there.
     private var gesturePassThrough = false
+    /// When true, holding Control draws without holding the mouse button.
+    private var ctrlDrawArmed = false
+    /// True when the current stroke was started by holding Control.
+    private var ctrlDrawing = false
 
     private var tapFailureCount = 0
     private var lastFailureReason: String?
@@ -173,6 +177,8 @@ final class HoldToDrawController {
         pendingDownEvent = nil
         passThroughOverride = false
         gesturePassThrough = false
+        ctrlDrawArmed = false
+        ctrlDrawing = false
         tapFailureCount = 0
         lastFailureReason = nil
         lastPoint = .zero
@@ -195,6 +201,26 @@ final class HoldToDrawController {
     }
 
     /// The overlay was refitted to a display. Any pending gesture is abandoned.
+    /// Hold-to-draw using the Control key (no mouse button required).
+    /// When armed, mouse movement draws; releasing Control ends the stroke.
+    func setControlDrawArmed(_ armed: Bool) {
+        guard ctrlDrawArmed != armed else { return }
+        ctrlDrawArmed = armed
+        if !armed {
+            if ctrlDrawing {
+                finishDrawing()
+                ctrlDrawing = false
+            }
+        } else {
+            // If a normal hold gesture is arming, cancel it so Control takes over cleanly.
+            if case .arming = state {
+                cancelArming(reason: .modifierOverride, replay: true, finalEvent: nil)
+            }
+        }
+    }
+
+    var isControlDrawArmed: Bool { ctrlDrawArmed }
+
     func handleDisplayChange() {
         guard isActive else { return }
         switch state {
@@ -202,6 +228,7 @@ final class HoldToDrawController {
             cancelArming(reason: .displayRefit, replay: false, finalEvent: nil)
         case .drawing:
             finishDrawing()
+            ctrlDrawing = false
         case .idle:
             cursorView?.endDrawing()
         }
@@ -221,6 +248,7 @@ final class HoldToDrawController {
         let mask = CGEventMask(1) << CGEventType.leftMouseDown.rawValue
             | CGEventMask(1) << CGEventType.leftMouseDragged.rawValue
             | CGEventMask(1) << CGEventType.leftMouseUp.rawValue
+            | CGEventMask(1) << CGEventType.mouseMoved.rawValue
             | CGEventMask(1) << CGEventType.tapDisabledByTimeout.rawValue
             | CGEventMask(1) << CGEventType.tapDisabledByUserInput.rawValue
 
@@ -355,7 +383,7 @@ final class HoldToDrawController {
             handleTapDisabled(type)
             return Unmanaged.passUnretained(event)
 
-        case .leftMouseDown, .leftMouseDragged, .leftMouseUp:
+        case .leftMouseDown, .leftMouseDragged, .leftMouseUp, .mouseMoved:
             break
 
         default:
@@ -396,6 +424,8 @@ final class HoldToDrawController {
             return handleDragged(event)
         case .leftMouseUp:
             return handleUp(event)
+        case .mouseMoved:
+            return handleMoved(event)
         default:
             return Unmanaged.passUnretained(event)
         }
@@ -403,6 +433,11 @@ final class HoldToDrawController {
 
     private func handleDown(_ event: CGEvent) -> Unmanaged<CGEvent>? {
         tapFailureCount = 0
+
+        // While Control is held we draw by movement, not by mouse button.
+        if ctrlDrawArmed {
+            return nil
+        }
 
         guard case .idle = state else {
             gesturePassThrough = true
@@ -468,10 +503,65 @@ final class HoldToDrawController {
             cancelArming(reason: .release, replay: true, finalEvent: event)
             return nil
         case .drawing:
+            if ctrlDrawArmed && ctrlDrawing {
+                // Control-draw ends on Control release, not mouse up.
+                return nil
+            }
             finishDrawing()
             return nil
         case .idle:
+            // Swallow button release that corresponds to a swallowed ctrl-armed click.
+            if ctrlDrawArmed { return nil }
             return Unmanaged.passUnretained(event)
+        }
+    }
+
+    /// In ink-lock mode the mouse moves with no button held; extend the stroke.
+    /// While Control is held, mouse movement draws without a mouse button.
+    private func handleMoved(_ event: CGEvent) -> Unmanaged<CGEvent>? {
+        guard ctrlDrawArmed else {
+            return Unmanaged.passUnretained(event)
+        }
+        guard isActive, !passThroughOverride, !gesturePassThrough else {
+            return Unmanaged.passUnretained(event)
+        }
+        if hasPassThroughModifier(event.flags) { return Unmanaged.passUnretained(event) }
+
+        let screenPoint = appKitScreenPoint(for: event)
+        guard !shouldPassThrough(screenPoint: screenPoint) else {
+            return Unmanaged.passUnretained(event)
+        }
+        let point = viewPoint(for: event)
+        switch state {
+        case .idle:
+            // Start drawing on movement while Control is held.
+            lastPoint = point
+            pendingDownEvent = nil
+            drawingStartedAt = ProcessInfo.processInfo.systemUptime
+            canvas?.beginControllerStroke(at: point)
+            cursorView?.beginDrawing(at: point)
+            setState(.drawing(lastPoint: point))
+            ctrlDrawing = true
+            startFeedbackTimer()
+            return nil
+        case .drawing:
+            guard ctrlDrawing else { return Unmanaged.passUnretained(event) }
+            lastPoint = point
+            canvas?.extendControllerStroke(to: point)
+            cursorView?.updateDrawingPoint(point)
+            return nil
+        case .arming:
+            // Control takes precedence; cancel arming and start a ctrl stroke.
+            cancelArming(reason: .modifierOverride, replay: true, finalEvent: nil)
+            lastPoint = point
+            pendingDownEvent = nil
+            drawingStartedAt = ProcessInfo.processInfo.systemUptime
+            canvas?.beginControllerStroke(at: point)
+            cursorView?.beginDrawing(at: point)
+            setState(.drawing(lastPoint: point))
+            ctrlDrawing = true
+            startFeedbackTimer()
+            return nil
         }
     }
 
@@ -537,7 +627,12 @@ final class HoldToDrawController {
             return currentEvent != nil
 
         case .drawing:
-            finishDrawing()
+            if ctrlDrawArmed && ctrlDrawing {
+                finishDrawing()
+                ctrlDrawing = false
+            } else {
+                finishDrawing()
+            }
             gesturePassThrough = true
             return true
 
@@ -600,7 +695,8 @@ final class HoldToDrawController {
     }
 
     private func hasPassThroughModifier(_ flags: CGEventFlags) -> Bool {
-        flags.contains(.maskAlternate) || flags.contains(.maskControl)
+        // Option restores mouse. Control is reserved for ink-lock toggle.
+        flags.contains(.maskAlternate)
     }
 
     // MARK: Coordinate conversion

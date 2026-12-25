@@ -19,6 +19,44 @@ final class AnnotationGeometryTests: XCTestCase {
         XCTAssertEqual(rect.height, 0.5, accuracy: 0.0001)
     }
 
+    func testTrackpadCoordinatesMapAcrossCanvasAndClampToBounds() {
+        let bounds = CGRect(x: 10, y: 20, width: 200, height: 100)
+        XCTAssertEqual(TrackpadCoordinateMapper.point(normalizedPosition: .zero,
+                                                      in: bounds),
+                       CGPoint(x: 10, y: 20))
+        XCTAssertEqual(TrackpadCoordinateMapper.point(normalizedPosition: CGPoint(x: 0.5, y: 0.25),
+                                                      in: bounds),
+                       CGPoint(x: 110, y: 45))
+        XCTAssertEqual(TrackpadCoordinateMapper.point(normalizedPosition: CGPoint(x: 2, y: -1),
+                                                      in: bounds),
+                       CGPoint(x: 210, y: 20))
+    }
+
+    func testTrackpadCanvasPreservesDeviceAspectRatioWithinAvailableSize() {
+        for maximumSize in [CGSize(width: 800, height: 500),
+                            CGSize(width: 800, height: 300)] {
+            let size = TrackpadCoordinateMapper.canvasSize(aspectRatio: 1.8,
+                                                           maximumSize: maximumSize)
+            XCTAssertLessThanOrEqual(size.width, maximumSize.width)
+            XCTAssertLessThanOrEqual(size.height, maximumSize.height)
+            XCTAssertEqual((size.width - TrackpadCoordinateMapper.canvasInset * 2)
+                            / (size.height - TrackpadCoordinateMapper.canvasChromeHeight),
+                           1.8,
+                           accuracy: 0.0001)
+        }
+    }
+
+    func testPressureAdjustsPenWidthAndClampsInput() {
+        XCTAssertEqual(Stroke.pressureAdjustedLineWidth(baseWidth: 10, pressure: 0),
+                       2, accuracy: 0.0001)
+        XCTAssertEqual(Stroke.pressureAdjustedLineWidth(baseWidth: 10, pressure: 0.5),
+                       6, accuracy: 0.0001)
+        XCTAssertEqual(Stroke.pressureAdjustedLineWidth(baseWidth: 10, pressure: 1),
+                       10, accuracy: 0.0001)
+        XCTAssertEqual(Stroke.pressureAdjustedLineWidth(baseWidth: 10, pressure: 2),
+                       10, accuracy: 0.0001)
+    }
+
     // MARK: - Reading order
 
     func testReadingOrderSortsTopToBottomThenLeftToRight() {
@@ -136,7 +174,15 @@ final class AnnotationGeometryTests: XCTestCase {
     func testCommonColorGetsNameAndHex() {
         XCTAssertEqual(AnnotationBuilder.colorName(for: .systemRed), "Red")
         // The hex records the actual sRGB value of the AppKit system color,
-        // which is not the pure primary #FF0000.
-        XCTAssertEqual(AnnotationBuilder.colorHex(for: .systemRed), "#FF4245")
+        // which is not the pure primary #FF0000 and shifts between macOS
+        // releases (#FF4245 on older systems, #FF383C on macOS 27).
+        guard let srgb = NSColor.systemRed.usingColorSpace(.sRGB) else {
+            return XCTFail("systemRed could not be converted to sRGB")
+        }
+        let expected = String(format: "#%02X%02X%02X",
+                              Int((srgb.redComponent * 255).rounded()),
+                              Int((srgb.greenComponent * 255).rounded()),
+                              Int((srgb.blueComponent * 255).rounded()))
+        XCTAssertEqual(AnnotationBuilder.colorHex(for: .systemRed), expected)
     }
 }
