@@ -183,7 +183,7 @@ class ToolbarPanel: NSPanel {
         minimizeBtn.frame = NSRect(x: 616, y: r1, width: 20, height: 24)
         container.addSubview(minimizeBtn)
 
-        let closeBtn = makeSymbolButton("xmark", action: #selector(closeToolbar), tooltip: "Hide toolbar (app stays in menu bar)")
+        let closeBtn = makeSymbolButton("xmark", action: #selector(closeToolbar), tooltip: "Quit Overlay Drawing")
         closeBtn.frame = NSRect(x: 640, y: r1, width: 20, height: 24)
         container.addSubview(closeBtn)
 
@@ -493,9 +493,9 @@ class ToolbarPanel: NSPanel {
         orderOut(nil)
     }
 
-    /// The close (✕) control hides the HUD. Quit remains in the menu bar.
+    /// The close (✕) control quits the application.
     @objc func closeToolbar() {
-        hideToolbar()
+        NSApp.terminate(nil)
     }
 
     /// Shows the panel (called from AppDelegate menu action).
