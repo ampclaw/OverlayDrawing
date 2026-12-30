@@ -8,7 +8,7 @@ A lightweight, native Swift/AppKit menu-bar utility that lets you draw on top of
 
 ## Highlights
 
-- **Global toggle (`⌘⇧D`) & `Esc` controls** — stop Present/Read drawing, or toggle pointer confinement in Write
+- **Global toggle (`⌘⇧D`) & `Esc` controls** — stop Present/Read drawing, or release pointer confinement in Write
 - **Normal mouse by default** — with Draw ON, quick clicks and scrolling reach the app underneath
 - **Drag to draw** — press and drag to draw a stroke immediately; hold still for 0.5 seconds to place a dot
 - **Hold `⌃ Control` to draw** — move the mouse while holding Control to draw without holding the mouse button; release Control to end the stroke
@@ -17,7 +17,7 @@ A lightweight, native Swift/AppKit menu-bar utility that lets you draw on top of
 - **Present / Read / Write modes** — annotate a live overlay, select screen text, or draw on a trackpad-mapped canvas in a single HUD
 - **Auto-fade laser mode** — strokes disappear automatically after 1–60 seconds (Present mode)
 - **6 tools (`1`–`6` keys)** — Catmull-Rom smoothed Pen, Line, Rectangle, Circle, Arrow, and Highlighter
-- **Floating HUD** — grouped Present/Read controls, color picker, stroke size slider, Undo (`⌘Z`), Clear, minimize (`−`), and hide (`✕`); hide or restore the HUD from the menu bar
+- **Floating HUD** — grouped Present/Read controls, color picker, stroke size slider, Undo (`⌘Z`), Clear (`⌘⇧X`), minimize (`−`), and hide (`✕`); hide or restore the HUD from the menu bar
 - **Active display detection** — automatically opens on whichever monitor your cursor is on
 - **Capture for Reading (`⌘⇧R`)** — pins a screenshot in a window so you can highlight, box, and annotate it, then copy OCR text or save a note
 - **1-click PNG export** — composites your annotations with the screen underneath and saves to Desktop
@@ -105,13 +105,13 @@ xcodebuild test -project OverlayDrawing.xcodeproj -scheme OverlayDrawingTests -c
 
 - The app has **no Dock icon** — it lives in your menu bar (`✏️`, turns to `🖊️` while drawing).
 - Use the **Present | Read | Write** switch at the top-left of the HUD. **Present** is the live transparent overlay; **Read** selects screen text; **Write** draws on a trackpad-mapped canvas with mouse or trackpad input.
-- Press **`⌘⇧D`** from any app to turn drawing ON. Press **`Esc`** or **`⌘⇧D`** to stop in Present/Read; in Write, **`Esc`** toggles pointer confinement and keeps the canvas open, while **`⌘⇧D`** leaves Write.
+- Press **`⌘⇧D`** from any app to turn drawing ON. Press **`Esc`** or **`⌘⇧D`** to stop in Present/Read; in Write, **`Esc`** releases the pointer and keeps the canvas open. Switch away from Write and back to relock, or press **`⌘⇧D`** to leave Write.
 - With Draw ON, quick clicks and scrolling pass through to the app underneath.
 - Press and **drag** to draw a stroke at the pointer. To place a dot, hold the primary button stationary for 0.5 seconds and release. A press that is released without moving (or that happens over the HUD/menu bar) is passed through as a normal click.
 - Hold **`⌃ Control`** and move the mouse to draw without holding the mouse button; releasing Control ends the stroke.
 - In **Present** or **Read**, hold **`⌥ Option`** while drawing is ON to click, drag, or scroll underneath immediately.
-- In **Write** mode, draw with one finger mapped across the canvas or click-drag with a mouse. The drawing area matches the trackpad's physical aspect ratio; Force Touch pressure changes pen width. Drag the canvas header to move it and the lower-right grip to resize it without changing its aspect ratio. Hold **`⌥ Option`** to free the pointer and pass mouse input through to other apps; the canvas header and resize grip remain draggable. Press **`Esc`** to toggle pointer confinement without closing the canvas. Switch modes in the HUD to leave Write.
-- Press **`1`–`6`** while drawing is ON to switch tools (Pen, Line, Rectangle, Circle, Arrow, Highlighter), or **`⌘Z`** to undo.
+- In **Write** mode, draw with one finger mapped across the canvas or click-drag with a mouse. The drawing area matches the trackpad's physical aspect ratio; Force Touch pressure changes pen width. Drag the canvas header to move it and the lower-right grip to resize it without changing its aspect ratio. Hold **`⌥ Option`** to temporarily free the pointer and pass mouse input through to other apps; the canvas header and resize grip remain draggable. Press **`Esc`** to free the pointer persistently without closing the canvas; switch modes and return to Write to relock.
+- Press **`1`–`6`** while drawing is ON to switch tools (Pen, Line, Rectangle, Circle, Arrow, Highlighter), **`⌘Z`** to undo, or **`⌘⇧X`** to clear all strokes.
 - Click the **color well** to pick any stroke color; the picker stays above the overlay while drawing.
 - Click the **export** icon in the HUD (or **Save Drawing to Desktop** in the menu) to export a composited PNG.
 - Press **`⌘⇧R`**, click the **capture** icon in the HUD, or choose **Capture for Reading…** to pin a screenshot of the content underneath. Draw over the pinned image, then use **Copy OCR** or **Save Note** in that window. Use **Undo**/**Clear** there without affecting the live overlay.
@@ -144,9 +144,10 @@ the touch-receiving view available even when the mouse cursor leaves the visible
 AppKit's normalized trackpad touch positions map over a drawing area sized to the reported
 trackpad aspect ratio, and Force Touch pressure events vary pen width. Mouse and trackpad
 strokes are isolated so one input source cannot move or finish the other's stroke. The pointer
-is confined to the canvas by default; Option temporarily releases confinement and passes mouse
-input through to other apps except over the draggable header and resize grip. Escape toggles
-confinement without leaving Write mode.
+is confined to the canvas by default with the system cursor hidden. Option temporarily releases
+confinement and passes mouse input through to other apps except over the draggable header and
+resize grip. Escape persistently releases confinement without leaving Write mode; switching
+modes and returning to Write relocks it.
 
 ### Save Note pipeline
 

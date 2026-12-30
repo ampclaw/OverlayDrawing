@@ -16,6 +16,8 @@ final class DrawingCursorView: NSView {
     private var center: CGPoint = .zero
     private var pulseTime: TimeInterval = 0
     private var cursorHidden = false
+    private var hidesCursorForStroke = false
+    private var hidesCursorForWriteLock = false
     private var lastRingRect: CGRect = .null
 
     override init(frame frameRect: NSRect) {
@@ -90,6 +92,22 @@ final class DrawingCursorView: NSView {
             invalidateRing()
             return
         }
+    }
+
+    func setWritePointerHidden(_ hidden: Bool) {
+        hidesCursorForWriteLock = hidden
+        updateSystemCursorVisibility()
+    }
+
+    /// Re-applies cursor hiding after display/screen transitions.
+    func resyncSystemCursor() {
+        guard hidesCursorForStroke || hidesCursorForWriteLock else { return }
+        if cursorHidden {
+            // Balance hide count before re-hiding to avoid drift.
+            NSCursor.unhide()
+            cursorHidden = false
+        }
+        updateSystemCursorVisibility()
     }
 
     // MARK: - Drawing
@@ -192,9 +210,15 @@ final class DrawingCursorView: NSView {
     }
 
     private func setSystemCursorHidden(_ hidden: Bool) {
-        guard hidden != cursorHidden else { return }
-        cursorHidden = hidden
-        if hidden {
+        hidesCursorForStroke = hidden
+        updateSystemCursorVisibility()
+    }
+
+    private func updateSystemCursorVisibility() {
+        let shouldHide = hidesCursorForStroke || hidesCursorForWriteLock
+        guard shouldHide != cursorHidden else { return }
+        cursorHidden = shouldHide
+        if shouldHide {
             NSCursor.hide()
         } else {
             NSCursor.unhide()

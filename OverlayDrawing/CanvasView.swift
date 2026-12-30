@@ -64,6 +64,7 @@ class CanvasView: NSView {
 
     /// Called after a stroke is committed (mouse up / controller finish).
     var onStrokeCommitted: ((Stroke) -> Void)?
+    var onTrackpadStrokeActiveChanged: ((Bool) -> Void)?
 
     /// Every stroke currently visible, including an in-progress stroke.
     /// Used by the note exporter so a capture matches what the user sees.
@@ -584,6 +585,7 @@ class CanvasView: NSView {
 
     private func beginTrackpadStroke(at point: CGPoint, pressure: CGFloat?) {
         activeWriteInput = .trackpad
+        onTrackpadStrokeActiveChanged?(true)
         startStroke(at: point, pressure: pressure)
         cursorView?.beginDrawing(at: point)
     }
@@ -602,8 +604,12 @@ class CanvasView: NSView {
     private func finishWriteStroke() {
         guard currentStroke != nil || activeWriteInput != nil else { return }
         let finishedMouseStroke = activeWriteInput == .mouse
+        let finishedTrackpadStroke = activeWriteInput == .trackpad
         commitStroke()
         activeWriteInput = nil
+        if finishedTrackpadStroke {
+            onTrackpadStrokeActiveChanged?(false)
+        }
         if finishedMouseStroke {
             trackpadPressure = nil
         }

@@ -72,6 +72,12 @@ class OverlayWindow: NSPanel {
     /// True when the user has explicitly enabled drawing (via toggle).
     private(set) var isDrawingEnabled = false
 
+    /// True while Option/Esc passthrough is active.
+    var isPassThroughActive: Bool {
+        if isWriteModeEnabled { return isWritePointerUnlocked }
+        return modifierOverrideActive
+    }
+
     /// True when Draw ON is using direct mouse capture because hold-to-draw
     /// monitoring is unavailable.
     private(set) var isDirectFallback = false
@@ -100,9 +106,12 @@ class OverlayWindow: NSPanel {
 
     private var flagsMonitor: Any?
     private var localFlagsMonitor: Any?
+    private var writePointerMonitorGlobal: Any?
+    private var writePointerMonitorLocal: Any?
     private var modifierPollTimer: Timer?
     private var modifierOverrideActive = false
     private var writePointerUnlockedByEscape = false
+    private var writeTrackpadStrokeActive = false
     private var savedTabletCanvasRect: CGRect?
 
     init() {
@@ -152,6 +161,11 @@ class OverlayWindow: NSPanel {
         canvas.onTabletCanvasRectChanged = { [weak self] _ in
             self?.updateWriteCanvasHandleWindows()
         }
+        canvas.onTrackpadStrokeActiveChanged = { [weak self] active in
+            guard let self, self.isWriteModeEnabled else { return }
+            self.writeTrackpadStrokeActive = active
+            self.updateWritePointerState()
+        }
 
         setupModifierMonitors()
     }
@@ -188,6 +202,7 @@ class OverlayWindow: NSPanel {
 
     deinit {
         removeModifierMonitors()
+        stopWritePointerMonitoring()
         modifierPollTimer?.invalidate()
     }
 
@@ -273,29 +288,21 @@ class OverlayWindow: NSPanel {
             }
             isDirectFallback = false
             writePointerUnlockedByEscape = false
+            writeTrackpadStrokeActive = false
             isWriteModeEnabled = true
             canvasView.isWriteModeEnabled = true
             enterTabletCanvasSurface()
-            let pointerUnlocked = modifierOverrideActive || writePointerUnlockedByEscape
-            if pointerUnlocked {
-                canvasView.finishMouseInteractionForUnlock()
-            } else {
-                makeKeyAndOrderFront(nil)
-            }
-            canvasView.isPointerConfinementEnabled = !pointerUnlocked
             acceptsMouseMovedEvents = true
-            ignoresMouseEvents = pointerUnlocked
             makeKeyAndOrderFront(nil)
-            if !pointerUnlocked {
-                canvasView.confineMousePointerToCanvas()
-            }
-            updateWriteCanvasHandleWindows()
-            onPassThroughChanged?(pointerUnlocked)
+            updateWritePointerState()
         } else {
-            canvasView.isWriteModeEnabled = false
-            canvasView.isPointerConfinementEnabled = false
             isWriteModeEnabled = false
             writePointerUnlockedByEscape = false
+            writeTrackpadStrokeActive = false
+            stopWritePointerMonitoring()
+            canvasView.isWriteModeEnabled = false
+            canvasView.isPointerConfinementEnabled = false
+            cursorView.setWritePointerHidden(false)
             acceptsMouseMovedEvents = false
             leaveTabletCanvasSurface()
             if isDrawingEnabled {
@@ -317,12 +324,33 @@ class OverlayWindow: NSPanel {
         }
     }
 
-    func toggleWritePointerConfinement() {
+    func releaseWritePointerConfinement() {
         guard isWriteModeEnabled else { return }
-        writePointerUnlockedByEscape = !(modifierOverrideActive || writePointerUnlockedByEscape)
-        let pointerUnlocked = modifierOverrideActive || writePointerUnlockedByEscape
+        guard !writePointerUnlockedByEscape else { return }
+        writePointerUnlockedByEscape = true
+        updateWritePointerState()
+    }
+
+    func resetWritePointerConfinement() {
+        guard isWriteModeEnabled else { return }
+        writePointerUnlockedByEscape = false
+        updateWritePointerState()
+    }
+
+    private var isWritePointerUnlocked: Bool {
+        (modifierOverrideActive || writePointerUnlockedByEscape) && !writeTrackpadStrokeActive
+    }
+
+    private func updateWritePointerState() {
+        let pointerUnlocked = isWritePointerUnlocked
+        cursorView.setWritePointerHidden(!pointerUnlocked)
         if pointerUnlocked {
+            stopWritePointerMonitoring()
             canvasView.finishMouseInteractionForUnlock()
+        } else {
+            fitToActiveScreen()
+            makeKeyAndOrderFront(nil)
+            startWritePointerMonitoring()
         }
         canvasView.isPointerConfinementEnabled = !pointerUnlocked
         ignoresMouseEvents = pointerUnlocked
@@ -333,8 +361,33 @@ class OverlayWindow: NSPanel {
         onPassThroughChanged?(pointerUnlocked)
     }
 
-    private var isWritePointerUnlocked: Bool {
-        modifierOverrideActive || writePointerUnlockedByEscape
+    private func startWritePointerMonitoring() {
+        guard writePointerMonitorGlobal == nil, writePointerMonitorLocal == nil else { return }
+        let handler: (NSEvent) -> Void = { [weak self] _ in
+            self?.handleWritePointerMove()
+        }
+        writePointerMonitorGlobal = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged], handler: handler)
+        writePointerMonitorLocal = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]) { [weak self] event in
+            self?.handleWritePointerMove()
+            return event
+        }
+    }
+
+    private func stopWritePointerMonitoring() {
+        if let writePointerMonitorGlobal { NSEvent.removeMonitor(writePointerMonitorGlobal); self.writePointerMonitorGlobal = nil }
+        if let writePointerMonitorLocal { NSEvent.removeMonitor(writePointerMonitorLocal); self.writePointerMonitorLocal = nil }
+    }
+
+    private func handleWritePointerMove() {
+        guard isWriteModeEnabled, !isWritePointerUnlocked else { return }
+        let before = frame
+        fitToActiveScreen()
+        if frame != before {
+            // Moving across displays can make macOS show the system cursor again.
+            cursorView.resyncSystemCursor()
+        }
+        canvasView.confineMousePointerToCanvas()
+        cursorView.setWritePointerHidden(true)
     }
 
     private func updateWriteCanvasHandleWindows() {
@@ -385,6 +438,7 @@ class OverlayWindow: NSPanel {
             cursorView?.endDrawing()
         }
         stopModifierPolling()
+        stopWritePointerMonitoring()
         removeModifierMonitors()
     }
 
@@ -475,19 +529,7 @@ class OverlayWindow: NSPanel {
         modifierOverrideActive = held
 
         if isWriteModeEnabled {
-            let pointerUnlocked = held || writePointerUnlockedByEscape
-            if pointerUnlocked {
-                canvasView.finishMouseInteractionForUnlock()
-            } else {
-                makeKeyAndOrderFront(nil)
-            }
-            canvasView.isPointerConfinementEnabled = !pointerUnlocked
-            ignoresMouseEvents = pointerUnlocked
-            if !pointerUnlocked {
-                canvasView.confineMousePointerToCanvas()
-            }
-            updateWriteCanvasHandleWindows()
-            onPassThroughChanged?(pointerUnlocked)
+            updateWritePointerState()
         } else if isDirectFallback {
             if held {
                 // A direct stroke cannot continue once the overlay lets events

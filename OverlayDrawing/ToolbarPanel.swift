@@ -1,16 +1,15 @@
 import AppKit
 
 /// Floating HUD toolbar — three rows plus window controls:
-///   Row 1: Present/Read/Write | Draw toggle | Color | Size | note/export | window controls
+///   Row 1: Present/Learn | Draw status | Color | Size | note/export/capture | window controls
 ///   Row 2: Pen | Line | Rect | Circle | Arrow | Highlighter | note status
-///   Row 3: Auto-fade checkbox | delay stepper + label | ⌥/⌃ hint | transcript status
+///   Row 3: Auto-fade checkbox | delay stepper + label | ⌥/⌃/Esc hint | transcript status
 ///
 /// Minimize (—) collapses the panel to just its title bar.
-/// Close (✕)   quits the application; use menu bar → Hide Toolbar to hide it.
+/// Close (✕) quits the application; use menu bar → Hide Toolbar to hide it.
 enum WorkspaceMode: String {
     case present
-    case read
-    case write
+    case learn
 }
 
 class ToolbarPanel: NSPanel {
@@ -36,6 +35,7 @@ class ToolbarPanel: NSPanel {
     private var saveNoteButton: NSButton!
     private var exportButton: NSButton!
     private var captureReadButton: NSButton!
+    private var learnCanvasButton: NSButton?
     private var noteStatusPill: NSView!
     private var noteStatusLabel: NSTextField!
     private var noteStatusSpinner: NSProgressIndicator!
@@ -127,18 +127,18 @@ class ToolbarPanel: NSPanel {
         let r3: CGFloat = 12
 
         // ── Row 1: mode | draw | color/size | capture actions | window controls
-        modeControl = NSSegmentedControl(labels: ["Present", "Read", "Write"], trackingMode: .selectOne, target: self, action: #selector(modeChanged))
+        modeControl = NSSegmentedControl(labels: ["Present", "Learn"], trackingMode: .selectOne, target: self, action: #selector(modeChanged))
         modeControl.selectedSegment = 0
         modeControl.controlSize = .small
-        modeControl.frame = NSRect(x: 8, y: r1, width: 174, height: 24)
-        modeControl.toolTip = "Present: live overlay. Read: select screen text. Write: draw on a trackpad-mapped canvas; hold Option to free the mouse while its header and resize grip stay draggable, or press Escape to toggle confinement without closing it."
+        modeControl.frame = NSRect(x: 8, y: r1, width: 128, height: 24)
+        modeControl.toolTip = "Present: draw over live apps. Learn: capture/read/write on a workspace canvas."
         modeControl.setAccessibilityLabel("Workspace mode")
         container.addSubview(modeControl)
 
         drawToggleButton = makeButton("Draw: OFF", action: #selector(toggleDraw))
-        drawToggleButton.frame = NSRect(x: 188, y: r1 - 1, width: 88, height: 26)
-        drawToggleButton.font = .systemFont(ofSize: 12)
-        drawToggleButton.toolTip = "Turn on drawing. Quick clicks and scrolling still reach the app underneath; drag or hold ⌃ to draw."
+        drawToggleButton.frame = NSRect(x: 142, y: r1 - 1, width: 104, height: 26)
+        drawToggleButton.font = .systemFont(ofSize: 12, weight: .medium)
+        drawToggleButton.toolTip = "Draw status. Click to toggle. Esc turns off. Hold ⌥ for temporary mouse access."
         container.addSubview(drawToggleButton)
 
         colorWell = NSColorWell(frame: NSRect(x: 282, y: r1 - 1, width: 32, height: 26))
@@ -167,7 +167,7 @@ class ToolbarPanel: NSPanel {
         exportButton.frame = NSRect(x: 488, y: r1 - 1, width: 30, height: 26)
         container.addSubview(exportButton)
 
-        captureReadButton = makeSymbolButton("text.viewfinder", action: #selector(captureForReading), tooltip: "Capture screen for reading (pin screenshot, OCR, annotate)")
+        captureReadButton = makeSymbolButton("text.viewfinder", action: #selector(captureForReading), tooltip: "Capture screen into Learn workspace (OCR, annotate, ask)")
         captureReadButton.frame = NSRect(x: 526, y: r1 - 1, width: 30, height: 26)
         container.addSubview(captureReadButton)
 
@@ -175,26 +175,27 @@ class ToolbarPanel: NSPanel {
         undoBtn.frame = NSRect(x: 560, y: r1 - 1, width: 24, height: 26)
         container.addSubview(undoBtn)
 
-        let clearBtn = makeSymbolButton("trash", action: #selector(clearAll), tooltip: "Clear all strokes")
+        let clearBtn = makeSymbolButton("trash", action: #selector(clearAll), tooltip: "Clear all strokes (⌘⇧X)")
         clearBtn.frame = NSRect(x: 588, y: r1 - 1, width: 24, height: 26)
         container.addSubview(clearBtn)
 
         let minimizeBtn = makeSymbolButton("minus", action: #selector(toggleMinimize), tooltip: "Minimize toolbar")
-        minimizeBtn.frame = NSRect(x: 616, y: r1, width: 20, height: 24)
+        minimizeBtn.frame = NSRect(x: 618, y: r1, width: 20, height: 24)
         container.addSubview(minimizeBtn)
 
-        let closeBtn = makeSymbolButton("xmark", action: #selector(closeToolbar), tooltip: "Quit Overlay Drawing")
-        closeBtn.frame = NSRect(x: 640, y: r1, width: 20, height: 24)
+        let closeBtn = makeSymbolButton("xmark.circle.fill", action: #selector(closeToolbar), tooltip: "Quit Overlay Drawing")
+        closeBtn.frame = NSRect(x: 642, y: r1, width: 22, height: 24)
+        closeBtn.contentTintColor = NSColor.systemRed
         container.addSubview(closeBtn)
 
         // ── Row 2: Tool buttons + note status ───────────────────────────────
         let tools: [(DrawingTool, String, String, String)] = [
-            (.pen,         "pencil",        "✏", "Freehand Pen (1)"),
-            (.line,        "line.diagonal", "╱", "Straight Line (2)"),
-            (.rectangle,   "rectangle",     "▭", "Rectangle (3)"),
-            (.circle,      "circle",        "◯", "Circle / Ellipse (4)"),
-            (.arrow,       "arrow.up.right","↗", "Arrow (5)"),
-            (.highlighter, "highlighter",   "H", "Highlighter (6)"),
+            (.rectangle,   "rectangle",     "▭", "Rectangle (select text in Learn)"),
+            (.highlighter, "highlighter",   "H", "Highlighter"),
+            (.pen,         "pencil",        "✏", "Pen (opens canvas in Learn)"),
+            (.line,        "line.diagonal", "╱", "Straight Line"),
+            (.circle,      "circle",        "◯", "Circle / Ellipse"),
+            (.arrow,       "arrow.up.right","↗", "Arrow"),
         ]
         let btnW: CGFloat = 52
         var x: CGFloat = 8
@@ -241,15 +242,15 @@ class ToolbarPanel: NSPanel {
         transcribeButton.toolTip = "Start/stop transcription (⌃⌥⌘T)"
         container.addSubview(transcribeButton)
 
-        passThroughHintLabel = NSTextField(labelWithString: "⌥ mouse  ·  hold ⌃ to draw")
-        passThroughHintLabel.frame = NSRect(x: 272, y: r3 + 3, width: 150, height: 16)
+        passThroughHintLabel = NSTextField(labelWithString: "⌥ mouse  ·  hold ⌃ to draw  ·  Esc off")
+        passThroughHintLabel.frame = NSRect(x: 272, y: r3 + 3, width: 190, height: 16)
         passThroughHintLabel.textColor = .secondaryLabelColor
         passThroughHintLabel.font = .systemFont(ofSize: 10)
-        passThroughHintLabel.toolTip = "Hold Option (⌥) to click/scroll underneath. Hold Control (⌃) and move the mouse to draw without holding the mouse button."
+        passThroughHintLabel.toolTip = "Hold Option (⌥) for mouse access. Hold Control (⌃) to draw without mouse button. Esc turns drawing off / releases pointer lock."
         container.addSubview(passThroughHintLabel)
 
-        readHintLabel = NSTextField(labelWithString: "Read: draw a rectangle over text → Speak / Translate / Ask")
-        readHintLabel.frame = NSRect(x: 8, y: r3 + 3, width: 320, height: 16)
+        readHintLabel = NSTextField(labelWithString: "Learn: capture, then draw a rectangle to Speak / Translate / Ask")
+        readHintLabel.frame = NSRect(x: 8, y: r3 + 3, width: 430, height: 16)
         readHintLabel.textColor = .secondaryLabelColor
         readHintLabel.font = .systemFont(ofSize: 10)
         readHintLabel.isHidden = true
@@ -565,7 +566,29 @@ class ToolbarPanel: NSPanel {
     // MARK: Actions
 
     @objc private func toolSelected(_ sender: NSButton) {
-        selectTool(toolFromTag(sender.tag))
+        let tool = toolFromTag(sender.tag)
+        if mode == .learn {
+            if tool == .pen || tool == .highlighter {
+                ensureLearnCanvasOpen()
+            } else if tool == .rectangle {
+                // Rectangle in Learn is for read-selection (Speak/Translate/Ask).
+                // Keep canvas closed to avoid conflicts with read actions.
+                if overlay?.isWriteModeEnabled == true {
+                    overlay?.setWriteModeEnabled(false)
+                }
+                overlay?.setDrawingMode(true)
+            }
+        }
+        selectTool(tool)
+        applyModeUI()
+    }
+
+    private func ensureLearnCanvasOpen() {
+        guard let overlay else { return }
+        if mode != .learn { selectMode(.learn) }
+        guard !overlay.isWriteModeEnabled else { return }
+        overlay.setWriteModeEnabled(true)
+        overlay.resetWritePointerConfinement()
     }
 
     @objc private func toggleDraw() {
@@ -574,29 +597,42 @@ class ToolbarPanel: NSPanel {
     }
 
     @objc private func modeChanged() {
-        let selected: WorkspaceMode
-        switch modeControl.selectedSegment {
-        case 1: selected = .read
-        case 2: selected = .write
-        default: selected = .present
-        }
+        let selected: WorkspaceMode = modeControl.selectedSegment == 1 ? .learn : .present
         selectMode(selected)
     }
 
     func selectMode(_ selected: WorkspaceMode) {
         mode = selected
-        modeControl.selectedSegment = selected == .present ? 0 : selected == .read ? 1 : 2
+        modeControl.selectedSegment = selected == .present ? 0 : 1
         updatePointerPolicy()
-        if selected == .write {
-            selectTool(.pen)
-            overlay?.setWriteModeEnabled(true)
+        if selected == .learn {
+            // Learn defaults to read-selection mode (rectangle). Pen/Highlighter opens canvas.
+            if overlay?.isWriteModeEnabled == true {
+                overlay?.setWriteModeEnabled(false)
+            }
+            selectTool(.rectangle)
+            overlay?.setDrawingMode(true)
         } else {
             if overlay?.isWriteModeEnabled == true {
                 overlay?.setWriteModeEnabled(false)
             }
-            if selected == .read {
-                selectTool(.rectangle)
-            }
+        }
+        applyModeUI()
+    }
+
+    @objc private func toggleLearnCanvas() {
+        guard let overlay else { return }
+        if mode != .learn {
+            selectMode(.learn)
+        }
+        let enable = !overlay.isWriteModeEnabled
+        if enable {
+            overlay.setWriteModeEnabled(true)
+            selectTool(.pen)
+            overlay.resetWritePointerConfinement()
+        } else {
+            // Close canvas and leave Learn in non-drawing read/capture mode.
+            overlay.setDrawingMode(false)
         }
         applyModeUI()
     }
@@ -607,38 +643,52 @@ class ToolbarPanel: NSPanel {
 
     private func applyModeUI() {
         let present = (mode == .present)
-        let read = (mode == .read)
-        let write = (mode == .write)
+        let learn = (mode == .learn)
         updatePointerPolicy()
-        drawToggleButton.isHidden = write
+        var hintFrame = passThroughHintLabel.frame
+        hintFrame.origin.x = learn ? 8 : 272
+        hintFrame.size.width = learn ? 430 : 220
+        passThroughHintLabel.frame = hintFrame
+        passThroughHintLabel.toolTip = learn
+            ? "Learn workspace. Draw/select on canvas. Hold ⌥ for mouse access, Esc releases pointer lock or turns draw off."
+            : "Hold Option to click or scroll underneath. Hold Control and move the mouse to draw. Esc turns draw off."
+
         fadeToggleButton.isHidden = !present
         delayStepper.isHidden = !present
         delayLabel.isHidden = !present
         transcribeButton.isHidden = !present
         transcriptStatusPill.isHidden = !present || currentTranscriptState == .idle
 
-        readHintLabel.isHidden = !read
-        passThroughHintLabel.isHidden = read
-        captureReadButton.isHidden = write
-        captureReadButton.contentTintColor = read ? .systemBlue : nil
-        if read {
+        readHintLabel.isHidden = !learn
+        passThroughHintLabel.isHidden = learn
+        captureReadButton.isHidden = false
+        learnCanvasButton?.isHidden = true
+        let canvasOn = overlay?.isWriteModeEnabled == true
+        captureReadButton.contentTintColor = learn ? .systemBlue : nil
+
+        for (tool, btn) in toolButtons {
+            let learnAllowed = (tool == .rectangle || tool == .highlighter || tool == .pen)
+            btn.isHidden = learn && !learnAllowed
+        }
+
+        if learn && currentNoteStage == .idle {
             noteStatusPill.isHidden = false
-            if currentNoteStage == .idle {
-                noteStatusLabel.stringValue = "Draw a rectangle over text to Speak / Translate / Ask"
-                noteStatusSpinner.isHidden = true
-                noteStatusSpinner.stopAnimation(nil)
-                noteStatusOpenButton.isHidden = lastSavedNoteURL == nil
-            }
-        } else if write && currentNoteStage == .idle {
-            noteStatusPill.isHidden = true
+            noteStatusLabel.stringValue = canvasOn
+                ? "Learn canvas: Pen/Highlighter to write. Rectangle selects text."
+                : "Learn: Rectangle to select text. Pen/Highlighter opens canvas."
+            noteStatusSpinner.isHidden = true
+            noteStatusSpinner.stopAnimation(nil)
+            noteStatusOpenButton.isHidden = lastSavedNoteURL == nil
         } else if currentNoteStage == .idle {
             noteStatusPill.isHidden = true
         }
         refreshHintLabel()
+        refreshDrawButton()
     }
 
     private func updatePointerPolicy() {
-        ignoresMouseEvents = mode == .write && !passThroughActive
+        // Toolbar must remain clickable. Pointer policy is handled by OverlayWindow.
+        ignoresMouseEvents = false
     }
 
     func flashReadMessage(_ message: String) {
@@ -673,20 +723,20 @@ class ToolbarPanel: NSPanel {
     }
 
     private func refreshHintLabel() {
-        if mode == .write, passThroughActive {
-            passThroughHintLabel.stringValue = "Mouse free · Esc locks"
+        if mode == .learn, passThroughActive {
+            passThroughHintLabel.stringValue = "Pointer free (⌥/Esc) · click Relock by toggling Draw or re-enter Learn"
             passThroughHintLabel.textColor = .systemOrange
-        } else if mode == .write {
-            passThroughHintLabel.stringValue = "Esc frees · hold ⌥ to move"
+        } else if mode == .learn {
+            passThroughHintLabel.stringValue = "Draw/select on canvas · ⌥ mouse · Esc draw off"
             passThroughHintLabel.textColor = .secondaryLabelColor
         } else if passThroughActive {
-            passThroughHintLabel.stringValue = "Mouse restored (⌥)"
+            passThroughHintLabel.stringValue = "Mouse passthrough (⌥) — drawing paused"
             passThroughHintLabel.textColor = .systemOrange
         } else if controlDrawArmed {
             passThroughHintLabel.stringValue = "Ctrl-draw ON (hold ⌃)"
             passThroughHintLabel.textColor = .systemGreen
         } else {
-            passThroughHintLabel.stringValue = "⌥ mouse  ·  hold ⌃ to draw"
+            passThroughHintLabel.stringValue = "⌥ mouse  ·  hold ⌃ to draw  ·  Esc off"
             passThroughHintLabel.textColor = .secondaryLabelColor
         }
     }
@@ -694,10 +744,12 @@ class ToolbarPanel: NSPanel {
     private func refreshDrawButton() {
         guard let button = drawToggleButton else { return }
 
-        if passThroughActive, holdStatus != .off {
-            button.title = "⌥ Mouse on"
+        if passThroughActive {
+            button.title = mode == .learn ? "Draw: FREE" : "Draw: MOUSE"
             button.contentTintColor = .systemOrange
-            button.toolTip = "Clicks and scrolling reach the app underneath. Release ⌥ to resume drawing."
+            button.toolTip = mode == .learn
+                ? "Pointer is free in Learn workspace. Release ⌥ or toggle Draw to resume drawing."
+                : "Mouse passthrough is active. Release ⌥ to resume drawing."
             return
         }
 
@@ -711,33 +763,37 @@ class ToolbarPanel: NSPanel {
         switch holdStatus {
         case .off:
             button.title = "Draw: OFF"
-            button.contentTintColor = nil
-            button.toolTip = "Turn on drawing. Clicks pass through; drag to draw, or hold ⌃ and move mouse to draw."
+            button.contentTintColor = .secondaryLabelColor
+            button.toolTip = mode == .learn
+                ? "Drawing is off. Click to enable drawing in Learn workspace. Esc also turns drawing off."
+                : "Drawing is off. Click or press ⌘⇧D to enable. Esc turns drawing off."
 
         case .idle:
-            button.title = "Draw: ON ✓"
+            button.title = "Draw: ON"
             button.contentTintColor = .systemGreen
-            button.toolTip = "Quick clicks and scrolling pass through. Press and drag to draw, or hold still for 0.5 seconds."
+            button.toolTip = mode == .learn
+                ? "Drawing is on in Learn workspace. Click to turn off. Hold ⌥ for mouse access; Esc turns off."
+                : "Drawing is on. Clicks pass through; drag to draw. Hold ⌥ for mouse, Esc to turn off."
 
         case .arming:
-            button.title = "Holding…"
+            button.title = "Draw: HOLD"
             button.contentTintColor = .systemOrange
-            button.toolTip = "Keep holding without moving to start drawing, or drag to draw now."
+            button.toolTip = "Keep holding to start drawing, or drag to draw now."
 
         case .drawing:
-            button.title = "Drawing…"
+            button.title = "Draw: ON"
             button.contentTintColor = .systemGreen
-            button.toolTip = "Release the mouse button to finish the stroke."
+            button.toolTip = "Drawing in progress. Release to finish the stroke."
 
         case .directFallback(let reason):
             button.title = "Draw: ON"
             button.contentTintColor = .systemOrange
-            button.toolTip = "\(reason) The overlay is capturing normal mouse input; hold ⌥/⌃ to restore it. Grant Accessibility to enable click-through drawing."
+            button.toolTip = "\(reason) Direct drawing fallback is active. Hold ⌥/⌃ for mouse control. Grant Accessibility for click-through drawing."
 
         case .unavailable(let reason):
-            button.title = "Hold N/A"
+            button.title = "Draw: WAIT"
             button.contentTintColor = .systemOrange
-            button.toolTip = "\(reason) Normal mouse input still passes through while the app retries. Open Accessibility Settings from the menu if needed."
+            button.toolTip = "\(reason) Drawing monitor unavailable; app will retry. Open Accessibility Settings if needed."
         }
     }
 

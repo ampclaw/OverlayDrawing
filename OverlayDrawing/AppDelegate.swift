@@ -5,6 +5,13 @@ import NaturalLanguage
 import FoundationModels
 #endif
 
+enum ExternalLinks {
+    static let feedback = URL(string: "https://ampclaw.github.io/")!
+    static let kofi = URL(string: "https://ko-fi.com/ampclaw")!
+    static let github = URL(string: "https://github.com/ampclaw/OverlayDrawing")!
+    static let productSlug = "overlaydrawing"
+}
+
 // @main cannot be used on NSObject subclasses without a static main().
 // We use the explicit entry point pattern instead — see main.swift.
 class AppDelegate: NSObject, NSApplicationDelegate {
@@ -80,9 +87,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self?.captureForReading()
         }
 
-        // Read mode on the live overlay: rectangle selection -> Speak/Translate/Ask.
+        // Learn: rectangle selects screen text (read aloud/translate/ask). Pen/highlighter open canvas.
         canvas.onStrokeCommitted = { [weak self] stroke in
-            guard let self, self.toolbarPanel.currentMode == .read else { return }
+            guard let self, self.toolbarPanel.currentMode == .learn else { return }
+            guard case .rectangle = stroke.shape else { return }
+            // Only handle as read-selection when canvas workspace is NOT active.
+            guard !self.overlayWindow.isWriteModeEnabled else { return }
             self.handleReadSelection(stroke: stroke)
         }
 
@@ -164,8 +174,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         undoItem.keyEquivalentModifierMask = .command
         menu.addItem(undoItem)
 
-        menu.addItem(withTitle: "Clear All Strokes",
-                     action: #selector(clearAll), keyEquivalent: "")
+        let clearItem = NSMenuItem(title: "Clear All Strokes",
+                                   action: #selector(clearAll),
+                                   keyEquivalent: "x")
+        clearItem.keyEquivalentModifierMask = [.command, .shift]
+        clearItem.target = self
+        menu.addItem(clearItem)
         menu.addItem(.separator())
 
         let noteItem = NSMenuItem(title: "Save Note…",
@@ -221,7 +235,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                                     action: #selector(exportDrawing),
                                     keyEquivalent: "")
         menu.addItem(exportItem)
-        let readItem = NSMenuItem(title: "Capture for Reading…",
+        let readItem = NSMenuItem(title: "Capture to Learn…",
                                   action: #selector(captureForReading),
                                   keyEquivalent: "")
         readItem.target = self
@@ -235,6 +249,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                      action: #selector(showToolbar), keyEquivalent: "")
         menu.addItem(withTitle: "Open Accessibility Settings",
                      action: #selector(openAccessibilitySettings), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Send Feedback…",
+                     action: #selector(sendFeedback), keyEquivalent: "")
+        menu.addItem(withTitle: "Support Development…",
+                     action: #selector(supportDevelopment), keyEquivalent: "")
+        menu.addItem(withTitle: "About Overlay Drawing",
+                     action: #selector(showAbout), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Overlay Drawing",
                      action: #selector(NSApp.terminate(_:)), keyEquivalent: "q")
@@ -286,6 +307,59 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    @objc func sendFeedback() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        let mode = toolbarPanel?.currentMode.rawValue ?? "unknown"
+
+        guard var comps = URLComponents(url: ExternalLinks.feedback, resolvingAgainstBaseURL: false) else { return }
+        var items = comps.queryItems ?? []
+        items.append(URLQueryItem(name: "product", value: ExternalLinks.productSlug))
+        items.append(URLQueryItem(name: "version", value: "\(version) (\(build))"))
+        items.append(URLQueryItem(name: "os", value: os))
+        items.append(URLQueryItem(name: "mode", value: mode))
+        comps.queryItems = items
+        comps.fragment = "feedback"
+        guard let url = comps.url else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    @objc func supportDevelopment() {
+        NSWorkspace.shared.open(ExternalLinks.kofi)
+    }
+
+    @objc func showAbout() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
+        let credits = NSMutableAttributedString(string: "Draw on top of any app.\n\n")
+        let links: [(String, URL)] = [
+            ("Send Feedback", ExternalLinks.feedback),
+            ("Support Development (Ko-fi)", ExternalLinks.kofi),
+            ("GitHub", ExternalLinks.github),
+        ]
+        for (index, item) in links.enumerated() {
+            let attrs: [NSAttributedString.Key: Any] = [
+                .link: item.1,
+                .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            ]
+            credits.append(NSAttributedString(string: item.0, attributes: attrs))
+            if index < links.count - 1 {
+                credits.append(NSAttributedString(string: "  ·  ", attributes: [
+                    .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                ]))
+            }
+        }
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: "Overlay Drawing",
+            .applicationVersion: version,
+            .version: "Build \(build)",
+            .credits: credits,
+        ])
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
     // MARK: - App lifecycle
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -330,7 +404,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return true
         }
 
-        // ⌘⇧R captures a pinned screenshot for reading mode (keyCode 15 = 'r')
+        // ⌘⇧R captures a screenshot into Learn (keyCode 15 = 'r')
         if mods == [.command, .shift], event.keyCode == 15 {
             Task { @MainActor in self.captureForReading() }
             return true
@@ -351,6 +425,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return true
         }
 
+        // ⌘⇧X clears all strokes (keyCode 7 = 'x')
+        if mods == [.command, .shift], event.keyCode == 7 {
+            DispatchQueue.main.async { self.clearAll() }
+            return true
+        }
+
 
 
         // ⌘Q quits the app cleanly while drawing (keyCode 12 = 'q')
@@ -359,16 +439,27 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return true
         }
 
-        // Esc releases or restores the Write-mode pointer lock without closing its canvas.
-        if event.keyCode == 53,
-           (mods.isEmpty || toolbarPanel.currentMode == .write) {
+        // Esc is a state indicator action:
+        // - Learn canvas: first Esc frees pointer, second turns drawing/canvas off.
+        // - Present/Learn (no canvas): Esc turns drawing off.
+        if event.keyCode == 53, mods.isEmpty {
+            if event.isARepeat { return true }
             DispatchQueue.main.async {
-                if self.overlayWindow.isDrawingEnabled {
-                    if self.toolbarPanel.currentMode == .write {
-                        self.overlayWindow.toggleWritePointerConfinement()
-                    } else {
-                        self.toggleDrawing()
+                if self.toolbarPanel.currentMode == .learn {
+                    if self.overlayWindow.isWriteModeEnabled,
+                       self.overlayWindow.isDrawingEnabled,
+                       !self.overlayWindow.isPassThroughActive {
+                        self.overlayWindow.releaseWritePointerConfinement()
+                        return
                     }
+                    if self.overlayWindow.isDrawingEnabled {
+                        self.overlayWindow.setDrawingMode(false)
+                        return
+                    }
+                    return
+                }
+                if self.overlayWindow.isDrawingEnabled {
+                    self.overlayWindow.setDrawingMode(false)
                 }
             }
             return true
@@ -398,9 +489,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Actions
 
     @objc func toggleDrawing() {
-        if toolbarPanel.currentMode == .write && overlayWindow.isDrawingEnabled {
-            overlayWindow.setDrawingMode(false)
-            toolbarPanel.selectMode(.present)
+        if toolbarPanel.currentMode == .learn {
+            if overlayWindow.isWriteModeEnabled {
+                if overlayWindow.isDrawingEnabled {
+                    overlayWindow.setDrawingMode(false)
+                } else {
+                    overlayWindow.setDrawingMode(true)
+                }
+            } else {
+                // No canvas open; button acts as indicator/toggle for Learn drawing state.
+                overlayWindow.setDrawingMode(!overlayWindow.isDrawingEnabled)
+            }
             return
         }
         overlayWindow.setDrawingMode(!overlayWindow.isDrawingEnabled)
@@ -420,18 +519,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func captureForReading() {
-        // Legacy: kept for compatibility; Read mode now works inline on the overlay.
+        // Capture into Learn workspace (opens capture window for read actions).
         Task { @MainActor [weak self] in
             guard let self else { return }
+            self.toolbarPanel.selectMode(.learn)
             let overlay = overlayWindow!
             let metadata = ScreenCaptureService.sourceMetadata(for: overlay)
             let wasDrawing = overlay.isDrawingEnabled
             let wasWriteMode = overlay.isWriteModeEnabled
+            if wasWriteMode { overlay.setWriteModeEnabled(false) }
             overlay.setDrawingMode(false)
             defer {
-                if wasWriteMode {
-                    overlay.setWriteModeEnabled(true)
-                } else if wasDrawing {
+                // Restore drawing state only for non-canvas Present mode. Learn capture
+                // must not re-enable canvas drawing (it blocks normal clicks).
+                if !wasWriteMode, wasDrawing {
                     overlay.setDrawingMode(true)
                 }
             }
@@ -447,6 +548,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 readWindows.append(win)
                 readWindows.removeAll { !$0.isVisible }
+                self.toolbarPanel.flashReadMessage("Captured to Learn. Use the capture window to Speak / Translate / Ask.")
             } catch {
                 let alert = NSAlert()
                 alert.messageText = "Capture Failed"
