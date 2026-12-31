@@ -32,3 +32,6 @@ build/
 *.perspectivev3
 !default.perspectivev3
 xcuserdata/
+
+# Demo recordings (generated locally; commit timelines, fixtures, and scripts only)
+demo/out/

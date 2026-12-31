@@ -541,7 +541,7 @@ class CanvasView: NSView {
         ctx.restoreGState()
 
         let title = NSAttributedString(
-            string: "Write Canvas",
+            string: "Learn",
             attributes: [
                 .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
                 .foregroundColor: NSColor.labelColor,
@@ -741,6 +741,40 @@ class CanvasView: NSView {
     private func rectFrom(_ a: CGPoint, _ b: CGPoint) -> CGRect {
         CGRect(x: min(a.x, b.x), y: min(a.y, b.y),
                width: abs(b.x - a.x), height: abs(b.y - a.y))
+    }
+
+    // MARK: - Demo injection
+
+    /// Injects a completed stroke programmatically (used by demo mode). Goes through
+    /// the same stroke model/render path as user drawing.
+    func injectStroke(tool: DrawingTool, color: NSColor, lineWidth: CGFloat, points: [CGPoint]) {
+        guard !points.isEmpty else { return }
+        let start = points[0]
+        let end = points.last ?? start
+        let shape: Stroke.Shape
+        switch tool {
+        case .pen, .highlighter:
+            shape = .pen(points)
+        case .line:
+            shape = .line(start, end)
+        case .rectangle:
+            shape = .rectangle(CGRect(x: min(start.x,end.x), y: min(start.y,end.y), width: abs(end.x-start.x), height: abs(end.y-start.y)))
+        case .circle:
+            shape = .circle(CGRect(x: min(start.x,end.x), y: min(start.y,end.y), width: abs(end.x-start.x), height: abs(end.y-start.y)))
+        case .arrow:
+            shape = .arrow(start, end)
+        }
+        let isHighlighter = (tool == .highlighter)
+        let stroke = Stroke(shape: shape,
+                            color: isHighlighter ? color.withAlphaComponent(0.35) : color,
+                            lineWidth: isHighlighter ? max(lineWidth * 4, 14) : lineWidth,
+                            isHighlighter: isHighlighter,
+                            pressureSamples: nil,
+                            createdAt: Date())
+        strokes.append(stroke)
+        needsDisplay = true
+        if fadeOutEnabled { scheduleFadeTimer() }
+        onStrokeCommitted?(stroke)
     }
 
     // MARK: Actions

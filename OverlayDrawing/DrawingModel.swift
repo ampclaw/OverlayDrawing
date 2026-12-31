@@ -28,6 +28,7 @@ struct Stroke {
     var isHighlighter: Bool
     var pressureSamples: [CGFloat]? = nil
     var createdAt: Date = Date()  // used for fade-out timer
+    var isSearchHighlight: Bool = false
 
     static func pressureAdjustedLineWidth(baseWidth: CGFloat, pressure: CGFloat) -> CGFloat {
         let normalizedPressure = min(max(pressure, 0), 1)

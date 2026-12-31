@@ -24,10 +24,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var transcriptCoordinator: TranscriptCoordinator!
     private var noteBadgeReset: DispatchWorkItem?
     private var lastSavedNoteURL: URL?
+    var lastSavedNoteURLForDemo: URL? { lastSavedNoteURL }
     private var openLastNoteItem: NSMenuItem?
     private var copyLastNotePathItem: NSMenuItem?
     private var revealLastNoteItem: NSMenuItem?
-    private var readWindows: [ReadCaptureWindow] = []
+    private(set) var readWindows: [ReadCaptureWindow] = []
+    func appendReadWindowForDemo(_ win: ReadCaptureWindow) { readWindows.append(win); readWindows.removeAll { !$0.isVisible } }
+    func recordSavedNoteForDemo(_ url: URL) { recordSavedNote(url) }
     private var lastSavedTranscriptURL: URL?
     private var transcriptMenuItem: NSMenuItem?
     private var openLastTranscriptItem: NSMenuItem?
@@ -35,6 +38,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // No dock icon — lives in the menu bar only
         NSApp.setActivationPolicy(.accessory)
+
+        if DemoRunner.handleIfRequested() {
+            // Demo mode wires itself after UI is built below.
+        }
 
         overlayWindow = OverlayWindow()
         let canvas = overlayWindow.contentView as! CanvasView
@@ -131,9 +138,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NoteExportCoordinator.warmUp()
 
         // Show welcome screen on first launch (or if user hasn't dismissed it)
-        if !UserDefaults.standard.bool(forKey: "welcomeShown") {
-            showWelcome()
+        if DemoRunner.isActive {
+            // Demo mode: no welcome, no permission prompts, no warm-up noise, no persistence.
+            welcomeWindow?.close()
+        } else {
+            if !UserDefaults.standard.bool(forKey: "welcomeShown") {
+                showWelcome()
+            }
         }
+
+        DemoRunner.startIfRequested(app: self)
     }
 
     // MARK: - Accessibility
@@ -143,6 +157,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// after an ad-hoc rebuild changes the app's code identity) is noise. The
     /// menu and welcome screen keep the Settings shortcut one click away.
     func checkAccessibilityPermission() {
+        if DemoRunner.isActive { return }
         guard !AXIsProcessTrusted() else { return }
         let defaults = UserDefaults.standard
         let key = "didPromptAccessibilityAccess"
@@ -771,7 +786,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             try markdown.data(using: .utf8)?.write(to: url, options: .atomic)
             toolbarPanel.flashReadMessage("Saved to knowledge base.")
             recordSavedNote(url)
-            NSWorkspace.shared.open(url)
+            if !DemoRunner.isActive { NSWorkspace.shared.open(url) }
         } catch {
             toolbarPanel.flashReadMessage("Save failed: \(error.localizedDescription)")
         }

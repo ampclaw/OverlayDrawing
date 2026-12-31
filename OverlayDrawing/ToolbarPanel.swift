@@ -805,6 +805,10 @@ class ToolbarPanel: NSPanel {
         canvas?.lineWidth = CGFloat(sizeSlider.doubleValue)
     }
 
+    // Demo hooks (keep UI in sync when demo drives model).
+    func syncColorWellForDemo(_ color: NSColor) { colorWell?.color = color }
+    func syncSizeForDemo(_ width: CGFloat) { sizeSlider?.doubleValue = Double(width) }
+
     @objc private func toggleFade() {
         let enabled = fadeToggleButton.state == .on
         canvas?.setFadeOut(enabled: enabled)

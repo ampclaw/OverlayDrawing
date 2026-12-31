@@ -9,7 +9,10 @@ import FoundationModels
 /// Draw a rectangle over text to select it for text-to-speech or on-device Q&A.
 @MainActor
 final class ReadCaptureWindow: NSPanel {
-    private let image: CGImage
+    private var image: CGImage
+    /// Logical size of the captured page in points (stays fixed even if an
+    /// annotation pass produces a higher-resolution backing CGImage).
+    private let imagePointSize: NSSize
     private let metadata: SourceMetadata
     private let imageView: NSImageView
     private let canvas: CanvasView
@@ -20,6 +23,7 @@ final class ReadCaptureWindow: NSPanel {
     private var cachedOCR: OCRResult?
     private var ocrInFlight = false
     private var imageArea: NSView?
+    private var searchField: NSSearchField?
 
     /// Forwarded to AppDelegate so Read-mode saves light up the same
     /// Open / Copy Path / Reveal menu actions as Present-mode saves.
@@ -27,6 +31,7 @@ final class ReadCaptureWindow: NSPanel {
 
     init(image: CGImage, metadata: SourceMetadata) {
         self.image = image
+        self.imagePointSize = NSSize(width: image.width, height: image.height)
         self.metadata = metadata
 
         let maxW: CGFloat = 1100
@@ -57,7 +62,7 @@ final class ReadCaptureWindow: NSPanel {
                    backing: .buffered,
                    defer: false)
 
-        title = "Reading Capture"
+        title = "Learn — Capture"
         isReleasedWhenClosed = false
         minSize = NSSize(width: 620, height: 320)
         collectionBehavior = [.fullScreenAuxiliary]
@@ -94,9 +99,17 @@ final class ReadCaptureWindow: NSPanel {
         let copy = btn("Copy OCR", #selector(copyOCR), x: 396, w: 72, tip: "Copy recognized text from this capture")
         let undo = btn("Undo", #selector(undoStroke), x: 474, w: 52, tip: "Undo last stroke")
         let clear = btn("Clear", #selector(clearStrokes), x: 532, w: 52, tip: "Clear strokes")
-        [speak, ask, saveSel, save, copy, undo, clear].forEach { toolbar.addSubview($0) }
 
-        statusLabel.frame = NSRect(x: 592, y: 13, width: frame.width - 602, height: 16)
+        let search = NSSearchField(frame: NSRect(x: 592, y: 10, width: 170, height: 24))
+        search.placeholderString = "Search text"
+        search.controlSize = .small
+        search.target = self
+        search.action = #selector(searchChanged)
+        searchField = search
+
+        [speak, ask, saveSel, save, copy, undo, clear, search].forEach { toolbar.addSubview($0) }
+
+        statusLabel.frame = NSRect(x: 770, y: 13, width: frame.width - 780, height: 16)
         statusLabel.font = .systemFont(ofSize: 11)
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.lineBreakMode = .byTruncatingTail
@@ -161,8 +174,90 @@ final class ReadCaptureWindow: NSPanel {
     @objc private func undoStroke() { canvas.undo() }
     @objc private func clearStrokes() { canvas.clearAll() }
 
+    @objc private func searchChanged() {
+        let q = (searchField?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else {
+            statusLabel.stringValue = "Search cleared."
+            return
+        }
+        resolveOCR { [weak self] ocr in
+            guard let self else { return }
+            let matches = ocr.lines.filter { $0.text.localizedCaseInsensitiveContains(q) }
+            if matches.isEmpty {
+                self.statusLabel.stringValue = "No match for “\(q)”."
+                return
+            }
+            // Highlight all matching lines with a subtle rectangle annotation.
+            self.canvas.strokes.removeAll { $0.isSearchHighlight }
+            for line in matches.prefix(8) {
+                let rect = self.canvasRect(fromNormalized: line.boundingBox)
+                let stroke = Stroke(shape: .rectangle(rect.insetBy(dx: -3, dy: -2)),
+                                    color: NSColor.systemYellow.withAlphaComponent(0.9),
+                                    lineWidth: 2,
+                                    isHighlighter: false,
+                                    isSearchHighlight: true)
+                self.canvas.strokes.append(stroke)
+            }
+            self.canvas.needsDisplay = true
+            self.statusLabel.stringValue = "Found \(matches.count) match(es) for “\(q)”."
+        }
+    }
+
+    func demoSetSearch(_ text: String) {
+        searchField?.stringValue = text
+        searchChanged()
+    }
+
+    /// Adds a text annotation directly onto the captured image so it is included
+    /// in OCR and the real saved note (not just an ephemeral overlay view).
+    func demoAddMarginNote(_ text: String, x: CGFloat, y: CGFloat) {
+        let nsImage = NSImage(cgImage: image, size: imagePointSize)
+        nsImage.lockFocus()
+        let font = NSFont.systemFont(ofSize: 46, weight: .bold)
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: NSColor(red: 0.72, green: 0.13, blue: 0.09, alpha: 1.0),
+        ]
+        let str = NSAttributedString(string: text, attributes: attrs)
+        // Image coords are top-left origin; locked-focus NSImage uses bottom-left.
+        let drawY = imagePointSize.height - y - 52
+        str.draw(at: NSPoint(x: x, y: drawY))
+        nsImage.unlockFocus()
+        var rect = CGRect(origin: .zero, size: imagePointSize)
+        if let cg = nsImage.cgImage(forProposedRect: &rect, context: nil, hints: nil) {
+            image = cg
+            imageView.image = NSImage(cgImage: cg, size: imagePointSize)
+            cachedOCR = nil
+            preloadOCR()
+        }
+    }
+
+    /// Maps image coordinates (top-left origin, logical page size) into canvas coordinates.
+    func demoImagePoints(_ raw: [[Double]]) -> [CGPoint] {
+        let draw = imageDrawRectInCanvas()
+        let sx = draw.width / max(imagePointSize.width, 1)
+        let sy = draw.height / max(imagePointSize.height, 1)
+        return raw.map { pair in
+            let x = CGFloat(pair.count > 0 ? pair[0] : 0)
+            let yTop = CGFloat(pair.count > 1 ? pair[1] : 0)
+            return CGPoint(x: draw.minX + x * sx,
+                           y: draw.minY + draw.height - yTop * sy)
+        }
+    }
+
     func currentStrokes() -> [Stroke] { canvas.visibleStrokes }
     func canvasSize() -> CGSize { canvas.bounds.size }
+    func demoCanvas() -> CanvasView { canvas }
+    func demoSaveNote() { saveNote() }
+
+    private func canvasRect(fromNormalized norm: CGRect) -> CGRect {
+        // norm is bottom-left normalized in image space.
+        let draw = imageDrawRectInCanvas()
+        return CGRect(x: draw.minX + norm.minX * draw.width,
+                      y: draw.minY + norm.minY * draw.height,
+                      width: norm.width * draw.width,
+                      height: norm.height * draw.height)
+    }
 
     // MARK: - OCR
 
@@ -201,7 +296,7 @@ final class ReadCaptureWindow: NSPanel {
     /// The rectangle where the image is actually drawn inside the imageView (aspect-fit).
     private func imageDrawRectInCanvas() -> CGRect {
         let container = imageArea?.bounds ?? imageView.bounds
-        let imageSize = NSSize(width: image.width, height: image.height)
+        let imageSize = imagePointSize
         guard imageSize.width > 0, imageSize.height > 0, container.width > 0, container.height > 0 else {
             return container
         }

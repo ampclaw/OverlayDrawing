@@ -19,6 +19,9 @@ enum ScreenCaptureService {
         NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)))
     }
 
+    /// Demo-only background image (fixture slide). Never used in normal mode.
+    nonisolated(unsafe) static var demoBackgroundImage: NSImage? = nil
+
     static func capture(strokes: [Stroke],
                         overlay: NSWindow,
                         metadata: SourceMetadata,
@@ -27,6 +30,29 @@ enum ScreenCaptureService {
         let screenBounds = overlay.frame
         guard screenBounds.width > 0, screenBounds.height > 0 else {
             throw CaptureError.invalidScreenFrame
+        }
+
+        // Demo mode uses a deterministic background (the fixture slide) while
+        // still running the real note pipeline: OCR, annotations, Markdown, PNG.
+        // This avoids Screen Recording permission prompts and window-server
+        // capture failures so the note is always produced on time.
+        if DemoRunner.isActive {
+            let background = Self.demoBackground(size: screenBounds.size)
+            let rendered = render(strokes: strokes,
+                                  over: background,
+                                  screenSize: screenBounds.size,
+                                  backingScale: max(overlay.backingScaleFactor, 2))
+            return CaptureBundle(strokes: strokes,
+                                 screenFrame: screenBounds,
+                                 background: background,
+                                 annotationLayer: rendered.annotationLayer,
+                                 composite: rendered.composite,
+                                 imagePixelSize: rendered.pixelSize,
+                                 sourceApp: metadata.sourceApp,
+                                 windowTitle: metadata.windowTitle,
+                                 displayName: metadata.displayName,
+                                 windowFrame: metadata.windowFrame,
+                                 createdAt: Date())
         }
 
         // A missing Screen Recording grant makes `CGWindowListCreateImage`
@@ -123,6 +149,46 @@ enum ScreenCaptureService {
             CGWindowID(overlay.windowNumber),
             [.bestResolution]
         )
+    }
+
+    private static func demoBackground(size: CGSize) -> CGImage? {
+        let width = max(1, Int((size.width * 2).rounded()))
+        let height = max(1, Int((size.height * 2).rounded()))
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        // Soft neutral background so demo captures are not empty/flat-black.
+        ctx.setFillColor(NSColor(calibratedWhite: 0.96, alpha: 1).cgColor)
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        if let demo = Self.demoBackgroundImage {
+            let rect = CGRect(x: 0, y: 0, width: width, height: height)
+            let cg = demo.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+            demo.draw(in: rect)
+            NSGraphicsContext.restoreGraphicsState()
+            _ = cg
+            return ctx.makeImage()
+        }
+        // Subtle grid.
+        ctx.setStrokeColor(NSColor(calibratedWhite: 0.86, alpha: 1).cgColor)
+        ctx.setLineWidth(1)
+        let step = 80
+        var x = 0
+        while x <= width { ctx.move(to: CGPoint(x: x, y: 0)); ctx.addLine(to: CGPoint(x: x, y: height)); x += step }
+        var y = 0
+        while y <= height { ctx.move(to: CGPoint(x: 0, y: y)); ctx.addLine(to: CGPoint(x: width, y: y)); y += step }
+        ctx.strokePath()
+        // Label
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 72, weight: .semibold),
+            .foregroundColor: NSColor(calibratedWhite: 0.20, alpha: 0.18)
+        ]
+        let str = NSAttributedString(string: "OverlayDrawing Demo", attributes: attrs)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        str.draw(at: NSPoint(x: 120, y: CGFloat(height) - 180))
+        NSGraphicsContext.restoreGraphicsState()
+        return ctx.makeImage()
     }
 
     // MARK: - Composite

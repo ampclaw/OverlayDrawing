@@ -1,0 +1,247 @@
+{
+  "mode": "present",
+  "title": "Present — explain the bottleneck on a real slide",
+  "canvas": {
+    "width": 1920,
+    "height": 1080
+  },
+  "subtitles": [
+    {
+      "at": 0.4,
+      "duration": 3.2,
+      "text": "Draw on top of the slide while you present."
+    },
+    {
+      "at": 4.0,
+      "duration": 3.2,
+      "text": "Point at the bottleneck so the audience knows where to look."
+    },
+    {
+      "at": 7.8,
+      "duration": 3.4,
+      "text": "Auto-fade clears old marks automatically."
+    },
+    {
+      "at": 12.0,
+      "duration": 2.8,
+      "text": "Mark the fix, then save the note."
+    },
+    {
+      "at": 16.4,
+      "duration": 3.0,
+      "text": "The Markdown note keeps the context after the call."
+    }
+  ],
+  "actions": [
+    {
+      "at": 0.0,
+      "type": "set_mode",
+      "mode": "present"
+    },
+    {
+      "at": 0.0,
+      "type": "show_fixture",
+      "file": "present-slide.png",
+      "title": "Demo Slide"
+    },
+    {
+      "at": 0.1,
+      "type": "select_tool",
+      "tool": "arrow"
+    },
+    {
+      "at": 0.1,
+      "type": "set_color",
+      "color": "#FF3B30"
+    },
+    {
+      "at": 0.1,
+      "type": "set_width",
+      "width": 6
+    },
+    {
+      "at": 0.2,
+      "type": "draw",
+      "tool": "arrow",
+      "color": "#FF3B30",
+      "width": 6,
+      "points": [
+        [
+          760,
+          700
+        ],
+        [
+          1040,
+          500
+        ]
+      ]
+    },
+    {
+      "at": 2.8,
+      "type": "select_tool",
+      "tool": "circle"
+    },
+    {
+      "at": 2.8,
+      "type": "set_color",
+      "color": "#FF6A00"
+    },
+    {
+      "at": 2.8,
+      "type": "set_width",
+      "width": 6
+    },
+    {
+      "at": 3.0,
+      "type": "draw",
+      "tool": "circle",
+      "color": "#FF6A00",
+      "width": 6,
+      "points": [
+        [
+          985,
+          285
+        ],
+        [
+          1445,
+          565
+        ]
+      ]
+    },
+    {
+      "at": 6.0,
+      "type": "select_tool",
+      "tool": "pen"
+    },
+    {
+      "at": 6.0,
+      "type": "set_color",
+      "color": "#0A84FF"
+    },
+    {
+      "at": 6.1,
+      "type": "set_width",
+      "width": 4.5
+    },
+    {
+      "at": 6.2,
+      "type": "draw",
+      "tool": "pen",
+      "color": "#0A84FF",
+      "width": 4.5,
+      "points": [
+        [
+          1485,
+          360
+        ],
+        [
+          1525,
+          400
+        ],
+        [
+          1575,
+          380
+        ],
+        [
+          1620,
+          420
+        ],
+        [
+          1655,
+          400
+        ]
+      ]
+    },
+    {
+      "at": 7.8,
+      "type": "enable_fade",
+      "mode": "on",
+      "duration": 2.2
+    },
+    {
+      "at": 11.2,
+      "type": "enable_fade",
+      "mode": "off"
+    },
+    {
+      "at": 12.2,
+      "type": "select_tool",
+      "tool": "rectangle"
+    },
+    {
+      "at": 12.2,
+      "type": "set_color",
+      "color": "#34C759"
+    },
+    {
+      "at": 12.2,
+      "type": "set_width",
+      "width": 5
+    },
+    {
+      "at": 12.4,
+      "type": "draw",
+      "tool": "rectangle",
+      "color": "#34C759",
+      "width": 5,
+      "points": [
+        [
+          1500,
+          310
+        ],
+        [
+          1815,
+          540
+        ]
+      ]
+    },
+    {
+      "at": 13.4,
+      "type": "select_tool",
+      "tool": "pen"
+    },
+    {
+      "at": 13.4,
+      "type": "set_color",
+      "color": "#34C759"
+    },
+    {
+      "at": 13.5,
+      "type": "set_width",
+      "width": 6
+    },
+    {
+      "at": 13.6,
+      "type": "draw",
+      "tool": "pen",
+      "color": "#34C759",
+      "width": 6,
+      "points": [
+        [
+          1590,
+          430
+        ],
+        [
+          1645,
+          485
+        ],
+        [
+          1745,
+          365
+        ]
+      ]
+    },
+    {
+      "at": 14.8,
+      "type": "save_note"
+    },
+    {
+      "at": 16.2,
+      "type": "open_last_note"
+    },
+    {
+      "at": 20.5,
+      "type": "finish"
+    }
+  ]
+}

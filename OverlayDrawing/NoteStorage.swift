@@ -62,6 +62,7 @@ enum NoteSlug {
 enum NoteStorage {
 
     static let notesFolderDefaultsKey = "notesFolderPath"
+    nonisolated(unsafe) static var demoFolderOverride: URL? = nil
 
     static var defaultNotesFolderURL: URL {
         FileManager.default
@@ -81,6 +82,10 @@ enum NoteStorage {
     /// location (only expected on first use or when the remembered path is
     /// genuinely unusable).
     static func usableRememberedFolder() -> URL? {
+        if let demo = demoFolderOverride {
+            try? FileManager.default.createDirectory(at: demo, withIntermediateDirectories: true)
+            return isWritableDirectory(demo) ? demo : nil
+        }
         guard let remembered = rememberedFolder() else { return nil }
         if isWritableDirectory(remembered) {
             return remembered

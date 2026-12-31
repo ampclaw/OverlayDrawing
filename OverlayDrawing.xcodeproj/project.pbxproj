@@ -60,6 +60,7 @@
 		AA0000020000000000000149 /* SpeechTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000135 /* SpeechTranscriber.swift */; };
 		AA0000020000000000000107 /* TranscriptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000108 /* TranscriptTests.swift */; };
 		AA000002000000000000014A /* AudioCaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000134 /* AudioCaptureController.swift */; };
+		DEMOBFC005A800B4350377C1 /* DemoRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEMOAE8D4F135CEB66181ED2 /* DemoRunner.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -104,6 +105,7 @@
 		AA0000010000000000000136 /* TranscriptCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptCoordinator.swift; sourceTree = "<group>"; };
 		AA0000010000000000000137 /* TranscriptCoordinator+Live.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptCoordinator+Live.swift"; sourceTree = "<group>"; };
 		AA0000020000000000000108 /* TranscriptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptTests.swift; sourceTree = "<group>"; };
+		DEMOAE8D4F135CEB66181ED2 /* DemoRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoRunner.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXContainerItemProxy section */
@@ -150,6 +152,7 @@
 				AA000001000000000000002A /* CanvasView.swift */,
 				AA00000100000000000000F3 /* ReadCaptureWindow.swift */,
 				AA00000100000000000000F4 /* ReadNoteCoordinator.swift */,
+				DEMOAE8D4F135CEB66181ED2 /* DemoRunner.swift */,
 				AA0000010000000000000105 /* AnnotationBuilder.swift */,
 				AA0000010000000000000101 /* DrawingModel.swift */,
 				AA00000100000000000000D1 /* DrawingCursorView.swift */,
@@ -303,6 +306,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA0000010000000000000060 /* AppDelegate.swift in Sources */,
+				DEMOBFC005A800B4350377C1 /* DemoRunner.swift in Sources */,
 				AA0000010000000000000070 /* CanvasView.swift in Sources */,
 				AA00000100000000000000F1 /* ReadCaptureWindow.swift in Sources */,
 				AA00000100000000000000F2 /* ReadNoteCoordinator.swift in Sources */,

@@ -1,0 +1,100 @@
+{
+  "mode": "learn",
+  "title": "Learn — capture, highlight, keep",
+  "canvas": {
+    "width": 1600,
+    "height": 1000
+  },
+  "subtitles": [
+    {
+      "at": 0.3,
+      "duration": 3.1,
+      "text": "In Learn mode, capture what you’re reading into a workspace."
+    },
+    {
+      "at": 3.6,
+      "duration": 3.0,
+      "text": "Highlight the key sentence so it stands out."
+    },
+    {
+      "at": 7.0,
+      "duration": 3.2,
+      "text": "Drop a margin note while the thought is fresh."
+    },
+    {
+      "at": 10.6,
+      "duration": 4.0,
+      "text": "Save the Markdown note and keep the context."
+    }
+  ],
+  "actions": [
+    {
+      "at": 0.0,
+      "type": "set_mode",
+      "mode": "learn"
+    },
+    {
+      "at": 0.0,
+      "type": "show_fixture",
+      "file": "learn-article.png",
+      "title": "Learn"
+    },
+    {
+      "at": 0.0,
+      "type": "capture_read",
+      "file": "learn-article.png"
+    },
+    {
+      "at": 0.1,
+      "type": "read_highlight",
+      "color": "#FFC400",
+      "width": 7.5,
+      "points": [
+        [180, 437],
+        [1135, 437]
+      ]
+    },
+    {
+      "at": 3.6,
+      "type": "read_margin_note",
+      "text": "remember",
+      "x": 1225,
+      "y": 420
+    },
+    {
+      "at": 5.2,
+      "type": "read_pen",
+      "color": "#D93025",
+      "width": 3.5,
+      "points": [
+        [1120, 452],
+        [1175, 470],
+        [1220, 458]
+      ]
+    },
+    {
+      "at": 8.0,
+      "type": "read_pen",
+      "color": "#D93025",
+      "width": 3.0,
+      "points": [
+        [1220, 482],
+        [1300, 476],
+        [1380, 482],
+        [1450, 474]
+      ]
+    },
+    {
+      "at": 10.6,
+      "type": "read_save_note"
+    },
+    {
+      "at": 13.4,
+      "type": "open_last_note"
+    },
+    {
+      "at": 16.5,
+      "type": "finish"
+    }
+  ]
+}

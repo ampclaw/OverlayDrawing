@@ -37,7 +37,7 @@ final class ReadNoteCoordinator {
                                                windowFrame: metadata.windowFrame,
                                                createdAt: Date())
                     let annotations = AnnotationBuilder.build(strokes: strokes, lines: ocr.lines, canvasSize: canvasSize, image: image)
-                    let enrichment: EnrichmentOutcome = .unavailable("Saved from Read mode capture.")
+                    let enrichment: EnrichmentOutcome = .unavailable("Saved from Learn capture.")
                     let title = MarkdownNoteRenderer.resolvedTitle(ocr: ocr, enrichment: enrichment, windowTitle: metadata.windowTitle)
                     let base = NoteSlug.base(title: title, createdAt: bundle.createdAt)
                     let stem = NoteStorage.uniqueStem(base: base, in: folder)
@@ -56,7 +56,9 @@ final class ReadNoteCoordinator {
                         self.exporting = false
                         self.onStageChanged?("Saved: \(url.lastPathComponent)")
                         self.onNoteSaved?(url)
-                        NSWorkspace.shared.open(url)
+                        if !DemoRunner.isActive {
+                            NSWorkspace.shared.open(url)
+                        }
                     }
                 } catch {
                     await MainActor.run {
