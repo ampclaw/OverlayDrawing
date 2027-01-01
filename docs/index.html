@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OverlayDrawing — Draw on top of any Mac app</title>
-  <meta name="description" content="Lightweight native Swift menu-bar screen annotation overlay for macOS. Hold Option to click through, auto-fade strokes like a laser pointer, export annotated screenshots, save Markdown knowledge notes, and transcribe microphone plus system audio on-device." />
+  <title>OverlayDrawing — Draw and talk over any app</title>
+  <meta name="description" content="OverlayDrawing is a lightweight native macOS menu-bar app. Draw and talk over any app, finish with a searchable Markdown note. Two modes: Present and Learn." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="OverlayDrawing — Draw on top of any Mac app" />
-  <meta property="og:description" content="Lightweight native Swift menu-bar screen annotation overlay for macOS. Hold Option to click through, auto-fade strokes like a laser pointer, export annotated screenshots, save Markdown knowledge notes, and transcribe microphone plus system audio on-device." />
+  <meta property="og:title" content="OverlayDrawing — Draw and talk over any app" />
+  <meta property="og:description" content="Draw and talk over any app, finish with a searchable Markdown note. A lightweight native macOS menu-bar app with Present and Learn modes." />
   <meta property="og:url" content="https://ampclaw.github.io/OverlayDrawing/" />
   <meta property="og:image" content="https://ampclaw.github.io/OverlayDrawing/og-preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="OverlayDrawing — Draw on top of any Mac app" />
-  <meta name="twitter:description" content="Native macOS screen annotation with Markdown notes and on-device microphone + system-audio transcription." />
+  <meta name="twitter:title" content="OverlayDrawing — Draw and talk over any app" />
+  <meta name="twitter:description" content="Draw and talk over any app, finish with a searchable Markdown note. Present and Learn modes for macOS." />
   <meta name="twitter:image" content="https://ampclaw.github.io/OverlayDrawing/og-preview.png" />
   <link rel="icon" type="image/png" href="favicon.png" />
   <style>
@@ -355,31 +355,30 @@
         OverlayDrawing
       </a>
       <div class="nav-links">
-        <a href="#features">Features</a>
-        <a href="#shortcuts">Shortcuts</a>
+        <a href="#modes">Modes</a>
+        <a href="#how-it-works">How It Works</a>
         <a href="#download">Download</a>
+        <a href="https://ko-fi.com/ampclaw" target="_blank" rel="noopener">Support</a>
+        <a href="https://ampclaw.github.io/?product=overlaydrawing#feedback" target="_blank" rel="noopener">Feedback</a>
         <a href="https://github.com/ampclaw/OverlayDrawing" target="_blank" rel="noopener">GitHub</a>
       </div>
     </nav>
 
     <header class="hero">
-      <div class="badge">Native Swift &amp; AppKit · macOS 13+ · Zero Electron</div>
-      <h1>Draw on top of any Mac app while screen sharing.</h1>
+      <div class="badge">Native Swift &amp; AppKit · macOS 13+ · Apple silicon</div>
+      <h1>Draw and talk over any app.<br />Finish with a searchable Markdown note.</h1>
       <p class="subhead">
-        A lightweight menu-bar overlay for live demos, Zoom calls, and tutorials.
-        Normal clicks pass through by default—hold for 0.5 seconds to draw, or hold <span class="kbd">⌥</span>/<span class="kbd">⌃</span> to restore your mouse anytime.
+        A lightweight, native macOS menu-bar app for live annotation and reading notes. Two modes: <strong>Present</strong> for explaining on a real slide or shared screen, and <strong>Learn</strong> for capturing, highlighting, and keeping a clean note.
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/ampclaw/OverlayDrawing/releases/download/v0.2.0-beta/OverlayDrawing.dmg" target="_blank" rel="noopener">
           Download v0.2.0-beta (.dmg)
         </a>
-        <!-- TODO: Replace href with your Gumroad / Lemon Squeezy link -->
-        <a class="btn btn-secondary" href="#download">
-          Reserve Notarized v1.0 ($9)
-        </a>
+        <a class="btn btn-secondary" href="https://ko-fi.com/ampclaw" target="_blank" rel="noopener">Support on Ko-fi</a>
+        <a class="btn btn-secondary" href="https://ampclaw.github.io/?product=overlaydrawing#feedback" target="_blank" rel="noopener">Send feedback</a>
       </div>
       <div class="micro-note">
-        Menu-bar only · No account required · Open source on <a href="https://github.com/ampclaw/OverlayDrawing" target="_blank" rel="noopener">ampclaw/OverlayDrawing</a>
+        Menu-bar only · macOS 13+ · Open source on <a href="https://github.com/ampclaw/OverlayDrawing" target="_blank" rel="noopener">ampclaw/OverlayDrawing</a>
       </div>
     </header>
 
@@ -427,141 +426,119 @@
       </div>
     </div>
 
-    <section id="features">
-      <h2>Built for presenters, teachers, and builders</h2>
-      <p class="section-sub">Fast, distraction-free annotation that gets out of your way when you need to click.</p>
-      <div class="grid-3">
+        <section id="modes" class="section">
+      <h2>Two modes</h2>
+      <p class="section-sub">One menu-bar app for live annotation and reading notes.</p>
+      <div class="grid-2">
         <div class="card">
-          <h3>Drag-to-Draw &amp; ⌥/⌃ Pass-Through</h3>
-          <p>Press and drag to draw immediately, while quick clicks and scrolling pass through. Hold still for 0.5s to place a dot, or hold <span class="kbd">⌥</span> / <span class="kbd">⌃</span> anytime to restore full mouse control.</p>
+          <img src="demo-present.gif" alt="Present mode: draw on top of a slide while you present" style="width:100%;height:auto;display:block;border-radius:10px;margin-bottom:14px;border:1px solid var(--border);" />
+          <h3>Present</h3>
+          <p>Explain on a real slide or shared screen. Draw arrows and circles over any app while you talk, let strokes auto-fade, then use Finish note to save a searchable Markdown note.</p>
         </div>
         <div class="card">
-          <h3>Auto-Fade Laser Mode</h3>
-          <p>Enable auto-fade (1–60s) so circles and arrows fade out on their own without needing to hit Clear every slide.</p>
-        </div>
-        <div class="card">
-          <h3>Smooth Pen, Shapes &amp; Highlighter</h3>
-          <p>Catmull-Rom smoothed freehand pen, straight lines, rectangles, circles, arrows, and a translucent highlighter.</p>
-        </div>
-        <div class="card">
-          <h3>Follows Your Active Display</h3>
-          <p>Automatically targets whichever monitor or projector your cursor is on when you toggle drawing mode.</p>
-        </div>
-        <div class="card">
-          <h3>Save Annotated PNG</h3>
-          <p>One click hides the floating HUD, captures the window content underneath, and saves a composited PNG to Desktop.</p>
-        </div>
-        <div class="card">
-          <h3>Markdown Knowledge Notes · ⌘⇧S</h3>
-          <p>Save the annotated screen with exact OCR quotations, key points, terms, annotations, a transcript focused on the annotated window, and a References section for visible book, article, document, URL, or file references. The deterministic note appears immediately; Apple Intelligence adds on-device summaries, questions, and references to the same file in the background. Click <strong>Open</strong> in the HUD status pill — or <strong>Open Last Note</strong> in the menu bar — to open the saved document.</p>
-        </div>
-        <div class="card">
-          <h3>On-Device Transcription · ⌃⌥⌘T</h3>
-          <p>Record the microphone and Mac system audio together while you keep drawing. Speech is recognized on this Mac — never on a server — and saved as a standalone Markdown transcript with timestamped <strong>Microphone</strong> and <strong>System audio</strong> entries. A missing source is marked as not captured, temporary audio is deleted afterward, and recording never touches your canvas, PNG export, or Save Note.</p>
-        </div>
-        <div class="card">
-          <h3>Tiny Native AppKit</h3>
-          <p>Lives quietly in your menu bar with no Dock icon, no telemetry, and ~2,500 lines of readable Swift.</p>
+          <img src="demo-learn.gif" alt="Learn mode: highlight what you are reading and keep a clean note" style="width:100%;height:auto;display:block;border-radius:10px;margin-bottom:14px;border:1px solid var(--border);" />
+          <h3>Learn</h3>
+          <p>Capture what you are reading into a workspace. Highlight the key sentence, add a margin note, and save key points and highlights as a Markdown note.</p>
         </div>
       </div>
     </section>
 
-    <section id="shortcuts">
-      <h2>Keyboard-first flow</h2>
-      <p class="section-sub">Keep your hands on the keyboard during live demos.</p>
+    <section id="how-it-works">
+      <h2>How it works</h2>
+      <p class="section-sub">Mark it, then keep it.</p>
       <div class="grid-3">
-        <div class="card">
-          <h3><span class="kbd">⌘</span> <span class="kbd">⇧</span> <span class="kbd">D</span> &amp; <span class="kbd">Esc</span></h3>
-          <p>Toggle drawing mode on/off from any app, or tap <span class="kbd">Esc</span> to drop straight back to normal clicks.</p>
-        </div>
-        <div class="card">
-          <h3><span class="kbd">1</span> – <span class="kbd">6</span> Tools</h3>
-          <p>Switch instantly between Pen (1), Line (2), Rectangle (3), Circle (4), Arrow (5), and Highlighter (6).</p>
-        </div>
-        <div class="card">
-          <h3><span class="kbd">⌘</span> <span class="kbd">Z</span> Undo</h3>
-          <p>Undo mistakes immediately from the keyboard or right from the floating HUD.</p>
-        </div>
-        <div class="card">
-          <h3><span class="kbd">⌃</span> <span class="kbd">⌥</span> <span class="kbd">⌘</span> <span class="kbd">T</span> Transcribe</h3>
-          <p>Start or stop an on-device microphone + system-audio recording from any app without leaving drawing mode.</p>
-        </div>
+        <div class="card"><h3>1. Launch from the menu bar</h3><p>Open OverlayDrawing and choose <strong>Present</strong> or <strong>Learn</strong> in the floating HUD.</p></div>
+        <div class="card"><h3>2. Hold Control to draw</h3><p>Hold <span class="kbd">⌃ Control</span> and move to draw (or drag). Press <span class="kbd">Esc</span> to stop drawing.</p></div>
+        <div class="card"><h3>3. Finish note</h3><p>Use <strong>Finish note</strong> / Save Note (<span class="kbd">⌘⇧S</span>) to save a Markdown note with the annotated image, OCR transcript, highlights, and timestamps where the app produces them.</p></div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <h2>Built for explaining and reading</h2>
+      <p class="section-sub">Fast, native annotation that stays out of your way.</p>
+      <div class="grid-3">
+        <div class="card"><h3>Draw over any app</h3><p>Press and drag to draw, or hold <span class="kbd">⌃ Control</span> to draw without holding the mouse button. Quick clicks and scrolling still pass through.</p></div>
+        <div class="card"><h3>Auto-fade in Present</h3><p>In Present mode, strokes can auto-fade after 1–60 seconds so old marks clear themselves.</p></div>
+        <div class="card"><h3>Learn workspace capture</h3><p>Capture what you are reading into a Learn workspace (<span class="kbd">⌘⇧R</span>), highlight key sentences, add margin notes, and copy OCR text.</p></div>
+        <div class="card"><h3>Finish note</h3><p>Save a Markdown note with the annotated image, key points, highlights, annotations, and a focused OCR transcript. On-device enrichment can add summary details when available.</p></div>
+        <div class="card"><h3>On-device transcription</h3><p>Record microphone and Mac system audio together (<span class="kbd">⌃⌥⌘T</span>), transcribe on this Mac, and save a standalone Markdown transcript.</p></div>
+        <div class="card"><h3>Tiny native app</h3><p>Lives quietly in your menu bar with no Dock icon and no account. Built with native Swift + AppKit.</p></div>
       </div>
     </section>
 
     <section id="download">
       <h2>Get OverlayDrawing</h2>
-      <p class="section-sub">Try v0.2.0-beta today, with on-device transcription and Markdown knowledge notes.</p>
+      <p class="section-sub">Download the beta, support development, or send feedback.</p>
       <div class="split">
         <div class="card">
-          <h3>v0.2 Beta (Not Notarized)</h3>
-          <div class="price-tag">$0</div>
+          <h3>v0.2.0-beta (macOS 13+)</h3>
+          <div class="price-tag">Free beta</div>
           <ul class="checklist">
-            <li>Full feature set (hold-to-draw, shapes, highlighter, auto-fade, PNG export, Markdown knowledge notes, on-device transcription)</li>
-            <li>Download `.dmg` from GitHub Releases or build in Xcode</li>
-            <li>Ideal for trying it in your workflow right now</li>
+            <li>Present and Learn modes</li>
+            <li>Draw over any app, with auto-fade in Present</li>
+            <li>Finish note / Save Note to Markdown (⌘⇧S)</li>
+            <li>On-device transcription (⌃⌥⌘T)</li>
           </ul>
-          <a class="btn btn-secondary" href="https://github.com/ampclaw/OverlayDrawing/releases/download/v0.2.0-beta/OverlayDrawing.dmg" target="_blank" rel="noopener">
-            Download v0.2.0-beta on GitHub
-          </a>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+            <a class="btn btn-primary" href="https://github.com/ampclaw/OverlayDrawing/releases/download/v0.2.0-beta/OverlayDrawing.dmg" target="_blank" rel="noopener">Download v0.2.0-beta (.dmg)</a>
+            <a class="btn btn-secondary" href="https://github.com/ampclaw/OverlayDrawing" target="_blank" rel="noopener">View source</a>
+          </div>
         </div>
 
-        <div class="card" style="border-color: rgba(59, 130, 246, 0.45);">
-          <h3>Signed &amp; Notarized v1.0</h3>
-          <div class="price-tag">$9 <span style="font-size:14px;font-weight:500;color:var(--muted);">one-time</span></div>
+        <div class="card">
+          <h3>Support and feedback</h3>
+          <div class="price-tag" style="font-size:20px;">Help shape it</div>
           <ul class="checklist">
-            <li>Apple-notarized `.dmg` (zero Gatekeeper warnings)</li>
-            <li>Preset color palette, in-app updates, and lifetime license</li>
-            <li>Supports ongoing native macOS development</li>
+            <li>Support development on Ko-fi</li>
+            <li>Send feedback or report an issue</li>
+            <li>Beta is signed but not notarized (Open Anyway may be required)</li>
           </ul>
-          <!-- TODO: Replace with your Gumroad / Lemon Squeezy URL -->
-          <a class="btn btn-primary" href="https://github.com/ampclaw/OverlayDrawing/issues" target="_blank" rel="noopener">
-            Notify Me / Back v1.0
-          </a>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+            <a class="btn btn-secondary" href="https://ko-fi.com/ampclaw" target="_blank" rel="noopener">Support on Ko-fi</a>
+            <a class="btn btn-secondary" href="https://ampclaw.github.io/?product=overlaydrawing#feedback" target="_blank" rel="noopener">Send feedback</a>
+          </div>
         </div>
       </div>
 
       <div class="beta-callout">
-        <strong>Beta Note:</strong> Because v0.2 is not yet Apple-notarized, macOS may ask you to allow it via
-        <em>System Settings → Privacy &amp; Security → Open Anyway</em> (or you can build directly from source with Xcode).
-        Accessibility permission is only used for the global <span class="kbd">⌘⇧D</span> hotkey and hold-to-draw (falls back to direct drawing if unavailable).
+        <strong>Beta note:</strong> Because v0.2.0-beta is not yet Apple-notarized, macOS may ask you to allow it via
+        <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>. If you prefer not to do that, build from source in Xcode.
       </div>
     </section>
 
     <footer>
       <span>Built by <a href="https://github.com/ampclaw" target="_blank" rel="noopener">@ampclaw</a></span>
-      <span>macOS 13.0+ · Native Swift / AppKit</span>
+      <span><a href="https://ko-fi.com/ampclaw" target="_blank" rel="noopener">Support on Ko-fi</a> · <a href="https://ampclaw.github.io/?product=overlaydrawing#feedback" target="_blank" rel="noopener">Send feedback</a></span>
     </footer>
   </div>
 
   <script>
     const canvas = document.getElementById('demoCanvas');
     const ctx = canvas.getContext('2d');
-    const tabVideo = document.getElementById('tabVideo');
+    const tabPresent = document.getElementById('tabPresent');
+    const tabLearn = document.getElementById('tabLearn');
     const tabCanvas = document.getElementById('tabCanvas');
-    const videoStage = document.getElementById('videoStage');
+    const presentStage = document.getElementById('presentStage');
+    const learnStage = document.getElementById('learnStage');
     const canvasStage = document.getElementById('canvasStage');
     const canvasControls = document.getElementById('canvasControls');
     const toolBtns = document.querySelectorAll('[data-tool]');
     const fadeBtn = document.getElementById('fadeBtn');
     const clearBtn = document.getElementById('clearBtn');
 
-    tabVideo.addEventListener('click', () => {
-      tabVideo.classList.add('active');
-      tabCanvas.classList.remove('active');
-      videoStage.style.display = 'block';
-      canvasStage.style.display = 'none';
-      canvasControls.style.display = 'none';
-    });
-
-    tabCanvas.addEventListener('click', () => {
-      tabCanvas.classList.add('active');
-      tabVideo.classList.remove('active');
-      videoStage.style.display = 'none';
-      canvasStage.style.display = 'block';
-      canvasControls.style.display = 'flex';
-      resize();
-    });
+    function showStage(which) {
+      tabPresent.classList.toggle('active', which === 'present');
+      tabLearn.classList.toggle('active', which === 'learn');
+      tabCanvas.classList.toggle('active', which === 'canvas');
+      presentStage.style.display = which === 'present' ? 'block' : 'none';
+      learnStage.style.display = which === 'learn' ? 'block' : 'none';
+      canvasStage.style.display = which === 'canvas' ? 'block' : 'none';
+      canvasControls.style.display = which === 'canvas' ? 'flex' : 'none';
+      if (which === 'canvas') resize();
+    }
+    tabPresent.addEventListener('click', () => showStage('present'));
+    tabLearn.addEventListener('click', () => showStage('learn'));
+    tabCanvas.addEventListener('click', () => showStage('canvas'));
 
     let tool = 'pen';
     let autoFade = false;
